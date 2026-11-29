@@ -159,7 +159,7 @@ export function renderTabs(container: HTMLElement, options: SidebarRenderOptions
       const requestedTab = options.navigationTabId?.();
       const currentIndex = requestedTab === undefined ? index
         : definitions.findIndex(([tabId]) => tabId === requestedTab);
-      const nextIndex = moveHorizontalTabIndex(currentIndex, event.key, definitions.length,
+      const nextIndex = moveHorizontalTabIndex(currentIndex, event, definitions.length,
         options.translator.direction);
       if (nextIndex === null) return;
       const nextId = definitions[nextIndex]?.[0];
