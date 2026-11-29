@@ -30,6 +30,10 @@ Bật **Hiển thị liên kết hỏng trong nội dung** trong **Liên kết h
 
 Ví dụ, `A.md` liên kết tới `[[B]]` và `B.md` tồn tại thì `A.md` không cô lập dù không có liên kết nào trỏ vào nó. Nếu chỉ có `[[Missing]]` mà không có kết nối hợp lệ khác, tệp vẫn được xem là cô lập nhưng phải kiểm tra trước khi xóa.
 
+Nếu `[[B#Plan]]` trỏ đến ghi chú `B.md` có thật nhưng không có tiêu đề `Plan`, hai tệp vẫn được tính là có liên kết. Tiêu đề bị thiếu được báo riêng trong danh sách liên kết hỏng.
+
+Để tìm các ghi chú không có tệp nào khác trỏ đến, hãy bật bộ lọc “Tệp không có liên kết đến” trong cài đặt rồi chọn bộ lọc đó ở thanh bên. Bộ lọc mặc định tắt. Đánh dấu một mẫu dùng độc lập là “Cô lập dự kiến” sẽ đưa mẫu ra khỏi tổng số tệp cô lập chính. Tệp và các cảnh báo liên kết hỏng vẫn được giữ lại.
+
 ## Ảnh chụp màn hình
 
 Xem liên kết hỏng và tệp cô lập trong một thanh bên gọn nhẹ:
