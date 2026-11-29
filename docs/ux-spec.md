@@ -93,7 +93,7 @@ When settings tabs extend past the visible row, accent-colored arrows show which
 
 - Language: Follow Obsidian or one of 12 bundled languages.
 - Help and support: open the user guide in the resolved interface language or the issue form.
-- Default sidebar tab and optional scan on startup. Startup scanning is off by default; before the sidebar is first opened, indexing and listeners remain dormant.
+- Default sidebar tab and optional scan on startup. Startup scanning is off by default; restoring an open sidebar or enabling in-note hints can still start indexing when the vault opens. Opening the sidebar or diagnosing the current note starts indexing on demand.
 - Link-index status and a manual rebuild action for recovery or complete verification, not routine refresh. The status summary stays compact, while a collapsed-by-default Index details disclosure shows Vault files, analyzed sources, link references, pending updates, and completion time plus duration for the latest full rebuild and incremental batch. A failure may expose its latest error inside the details, but never a Vault name, file path, or note content. Disclosure state is not persisted.
 
 A language change updates plugin UI immediately. Follow Obsidian retains the stable internal value `auto`, while user-visible wording states the host relationship. Settings, sidebar results and plugin dialogs identify the selected language and reading direction for assistive technology. Settings labels, keyboard navigation, and status text use the selected locale. All 12 bundled catalogs cover every stable message key at compile time without being completed by an English spread, and an internal key is never exposed.

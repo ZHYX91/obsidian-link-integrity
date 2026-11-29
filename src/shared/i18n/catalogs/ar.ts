@@ -227,7 +227,7 @@ export const AR_MESSAGES = {
   "settings.general.language.description": "اختر «اتباع Obsidian» لاستخدام لغة واجهته.",
   "settings.general.language.auto": "اتباع Obsidian",
   "settings.general.scanOnStartup": "الفحص عند بدء التشغيل",
-  "settings.general.scanOnStartup.description": "يفحص الروابط بعد فتح مساحة العمل. عند التعطيل ينتظر حتى تفتح الشريط الجانبي أو تبدأ الفحص يدويًا.",
+  "settings.general.scanOnStartup.description": "يفحص جميع الروابط عند بدء Obsidian. حتى عند تعطيل هذا الخيار، قد يبدأ الفحص إذا أُعيد فتح الشريط الجانبي أو كانت تنبيهات الروابط داخل الملاحظات مفعّلة.",
   "settings.general.defaultTab": "الصفحة الافتراضية في الشريط الجانبي",
   "settings.general.indexMaintenance": "فهرس الروابط",
   "settings.general.indexMaintenance.description": "تتحدّث النتائج تلقائيًا عند تغيّر الملفات. أعد بناء الفهرس بعد حدوث خطأ أو لفحص جميع الملفات مرة أخرى.",
