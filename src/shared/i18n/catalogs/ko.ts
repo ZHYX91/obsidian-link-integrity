@@ -227,7 +227,7 @@ export const KO_MESSAGES = localizedCatalog({
   "fileType.family.ebook": "전자책",
   "fileType.family.other-custom": "사용자 지정 확장자",
   "settings.general.language.description": "Obsidian의 인터페이스 언어를 사용하려면 ‘Obsidian 따르기’를 선택하세요.",
-  "settings.general.scanOnStartup.description": "Obsidian을 시작할 때 모든 링크를 확인합니다. 끄면 사이드바를 열거나 직접 검사를 시작할 때까지 검사하지 않습니다.",
+  "settings.general.scanOnStartup.description": "Obsidian을 시작할 때 모든 링크를 검사합니다. 이 옵션을 꺼도 열린 사이드바가 복원되거나 본문 링크 표시가 켜져 있으면 검사가 시작될 수 있습니다.",
   "settings.isolated.candidates.description": "고립 파일 결과에 표시할 파일 종류를 선택하세요. 선택하지 않은 종류로 이어지는 링크도 연결 여부를 판단할 때 포함됩니다.",
   "settings.isolated.advancedMode.description": "들어오는 링크가 없어도 고립된 것은 아닙니다. B.md가 있고 A.md에 [[B]] 링크가 있다면 A.md를 가리키는 링크가 없어도 연결된 상태입니다. 이 옵션은 추가 필터만 표시합니다.",
   "settings.expected.glob": "Glob",

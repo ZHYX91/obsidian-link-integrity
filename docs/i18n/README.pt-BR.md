@@ -4,6 +4,32 @@
 
 O Link Integrity ajuda a encontrar links que não funcionam mais e arquivos sem conexões válidas com outros arquivos do cofre do Obsidian. Ele mostra o que revisar sem alterar links nem excluir arquivos.
 
+## Requisitos e compatibilidade
+
+- Obsidian 1.12.7 ou posterior.
+- Compatível com Obsidian para desktop e dispositivos móveis. A validação formal trata os testes no desktop e no emulador Android separadamente; aparelhos Android físicos e iOS não fazem parte desse escopo.
+- Verifica apenas o Vault atual. Sites externos e recursos remotos não são verificados.
+
+## Instalação
+
+Abra **Configurações → Plugins da comunidade → Explorar**, procure **Link Integrity** e instale. Se ainda não aparecer no catálogo, baixe `link-integrity-<version>.zip` da [versão mais recente no GitHub](https://github.com/ZHYX91/obsidian-link-integrity/releases/latest).
+
+Na instalação manual, coloque `main.js`, `manifest.json` e `styles.css` em `Vault/.obsidian/plugins/link-integrity/`. Depois, recarregue o Obsidian e ative o Link Integrity. Nas atualizações, substitua apenas esses três arquivos e preserve `data.json`, a menos que queira redefinir as configurações.
+
+## Uso
+
+1. Ative o Link Integrity nos plugins da comunidade.
+2. Execute **Abrir o Link Integrity** na paleta de comandos ou abra a barra lateral pelo ícone na faixa de opções.
+3. Escolha **Links quebrados** para localizar destinos ausentes ou **Arquivos isolados** para revisar arquivos sem conexões. Selecione um resultado para abrir a origem. Os filtros de arquivos isolados alteram apenas a visualização atual, sem mudar os padrões salvos.
+
+A verificação ao iniciar vem desativada. Abrir a barra lateral ou verificar a nota atual cria o índice quando necessário. Se o Obsidian restaurar a barra lateral aberta ou se os avisos no texto estiverem ativos, a verificação pode começar ao abrir o cofre. Nas configurações gerais também há as opções **Criar índice** e **Reconstruir índice**.
+
+Ative **Mostrar links quebrados no texto** em **Links quebrados** para ver indicações durante a leitura e a edição. A opção vem desativada e não muda a abertura dos links. Execute **Diagnosticar links quebrados na nota atual** na paleta de comandos para consultar as causas e ir até a origem. Links ainda em atualização ou sem posição precisa ficam sem marcação; confira-os na barra lateral.
+
+### Como ler os resultados
+
+Por exemplo, se `A.md` contém `[[B]]` e `B.md` existe, `A.md` não está isolado mesmo sem links de entrada. Se contém apenas `[[Missing]]` e não há outras conexões válidas, continua isolado; revise-o antes de considerar a exclusão.
+
 ## Capturas de tela
 
 Revise links quebrados e arquivos isolados em uma barra lateral compacta:
@@ -29,32 +55,9 @@ Gerencie índice, regras de exclusão, tipos de arquivo e regras de isolamento e
 
 Resultados dinâmicos de consultas Bases não são tratados automaticamente como links. Se o arquivo de destino existe, mas falta um título ou bloco, os dois arquivos continuam sendo considerados conectados e o item ausente é informado separadamente.
 
-## Requisitos e compatibilidade
-
-- Obsidian 1.12.7 ou posterior.
-- Compatível com Obsidian para desktop e dispositivos móveis. A validação formal trata os testes no desktop e no emulador Android separadamente; aparelhos Android físicos e iOS não fazem parte desse escopo.
-- Verifica apenas o Vault atual. Sites externos e recursos remotos não são verificados.
-
-## Instalação
-
-Abra **Configurações → Plugins da comunidade → Explorar**, procure **Link Integrity** e instale. Se ainda não aparecer no catálogo, baixe `link-integrity-<version>.zip` da [versão mais recente no GitHub](https://github.com/ZHYX91/obsidian-link-integrity/releases/latest).
-
-Na instalação manual, coloque `main.js`, `manifest.json` e `styles.css` em `Vault/.obsidian/plugins/link-integrity/`. Depois, recarregue o Obsidian e ative o Link Integrity. Nas atualizações, substitua apenas esses três arquivos e preserve `data.json`, a menos que queira redefinir as configurações.
-
-## Uso
-
-1. Ative o Link Integrity nos plugins da comunidade.
-2. Abra o Link Integrity pela faixa ou paleta de comandos. A barra lateral contém **Links quebrados** e **Arquivos isolados**.
-3. Selecione um resultado para abrir a origem. Os filtros de arquivos isolados alteram apenas a visualização atual, sem mudar os padrões salvos.
-4. A varredura na inicialização vem desativada. Ao abrir a barra lateral, o índice é criado quando necessário; também é possível usar **Criar índice** ou **Reconstruir índice** em Geral. Depois da primeira criação bem-sucedida, mudanças no Vault atualizam os resultados automaticamente.
-
-Ative **Mostrar links quebrados no texto** em **Links quebrados** para ver indicações durante a leitura e a edição. A opção vem desativada e não muda a abertura dos links. Execute **Diagnosticar links quebrados na nota atual** na paleta de comandos para consultar as causas e ir até a origem. Links ainda em atualização ou sem posição precisa ficam sem marcação; confira-os na barra lateral.
-
 ## Configurações
 
 **Guia de uso** e **Relatar um problema** ficam em **Geral → Ajuda e suporte**. O guia abre no idioma atual da interface.
-
-Por exemplo, se `A.md` contém `[[B]]` e `B.md` existe, `A.md` não está isolado mesmo sem links de entrada. Se contém apenas `[[Missing]]` e não há outras conexões válidas, continua isolado; revise-o antes de considerar a exclusão.
 
 - **Geral**: idioma, varredura na inicialização, visualizações padrão e ações de criação/reconstrução do índice. O idioma padrão é **Seguir o Obsidian**.
 - **Links quebrados**: quais problemas são mostrados e quais regras nomeadas de exclusão são usadas, com prévia das correspondências.
@@ -80,9 +83,7 @@ A indexação é local. Link Integrity não envia o Vault, não exige conta nem 
 
 ## Desenvolvimento
 
-Use Node.js 24.19.0 e npm 11.17.0. Execute `npm ci` e depois `npm run check`.
-
-Documentação para desenvolvimento: [produto](../product-requirements.md), [UX](../ux-spec.md), [arquitetura](../architecture.md), [testes](../testing-strategy.md). As fontes chinesas correspondentes ficam na mesma pasta.
+[Documentação para desenvolvimento](../README.md) · [Como contribuir](../../CONTRIBUTING.md)
 
 ## Suporte
 

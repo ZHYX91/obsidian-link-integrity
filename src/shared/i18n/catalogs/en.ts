@@ -206,7 +206,7 @@ export const EN_MESSAGES = {
   "settings.general.language.description": "Choose Follow Obsidian to use Obsidian's interface language.",
   "settings.general.language.auto": "Follow Obsidian",
   "settings.general.scanOnStartup": "Scan on startup",
-  "settings.general.scanOnStartup.description": "Check all links when Obsidian starts. If off, checking begins only when you open the sidebar or start a scan manually.",
+  "settings.general.scanOnStartup.description": "Scan all links when Obsidian starts. With this off, a restored sidebar or enabled in-note hints can still start a scan.",
   "settings.general.defaultTab": "Default sidebar tab",
   "settings.general.indexMaintenance": "Link index",
   "settings.general.indexMaintenance.description": "Results update automatically as files change. Rebuild the index after an error or to check every file again.",

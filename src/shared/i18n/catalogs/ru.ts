@@ -226,7 +226,7 @@ export const RU_MESSAGES = localizedCatalog({
   "fileType.family.ebook": "Электронные книги",
   "fileType.family.other-custom": "Пользовательские расширения",
   "settings.general.language.description": "Выберите «Как в Obsidian», чтобы использовать язык интерфейса Obsidian.",
-  "settings.general.scanOnStartup.description": "Проверяет все ссылки при запуске Obsidian. Если выключено, проверка начнётся при открытии боковой панели или вручную.",
+  "settings.general.scanOnStartup.description": "Проверять все ссылки при запуске Obsidian. Даже при выключенной настройке проверка может начаться, если восстанавливается открытая боковая панель или включена подсветка ссылок в тексте.",
   "settings.isolated.candidates.description": "Выберите типы файлов для списка изолированных. Ссылки на файлы других типов по-прежнему учитываются при проверке связей.",
   "settings.isolated.advancedMode.description": "Нет входящих ссылок — не значит изолирован: если B.md существует, а A.md содержит [[B]], A.md связан с другим файлом, даже если на него никто не ссылается. Эта настройка лишь добавляет фильтр.",
   "settings.expected.glob": "Glob",

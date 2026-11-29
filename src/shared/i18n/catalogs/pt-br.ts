@@ -232,7 +232,7 @@ export const PT_BR_MESSAGES = localizedCatalog({
   "fileType.family.ebook": "E-books",
   "fileType.family.other-custom": "Extensões personalizadas",
   "settings.general.language.description": "Escolha “Seguir o Obsidian” para usar o idioma da interface do Obsidian.",
-  "settings.general.scanOnStartup.description": "Verifica todos os links ao iniciar o Obsidian. Se desativado, a verificação só começa ao abrir a barra lateral ou iniciá-la manualmente.",
+  "settings.general.scanOnStartup.description": "Verifica todos os links ao iniciar o Obsidian. Mesmo com esta opção desativada, a verificação pode começar se a barra lateral aberta for restaurada ou se os avisos no texto estiverem ativos.",
   "settings.isolated.candidates.description": "Escolha os tipos de arquivo exibidos nos resultados de arquivos isolados. Links para outros tipos ainda contam ao avaliar as conexões.",
   "settings.isolated.advancedMode.description": "Sem links de entrada não significa isolado: se B.md existe e A.md contém [[B]], A.md continua conectado mesmo sem links apontando para A.md. Esta opção apenas mostra um filtro adicional.",
   "settings.expected.glob": "Glob",

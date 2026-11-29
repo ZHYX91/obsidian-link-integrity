@@ -227,7 +227,7 @@ export const VI_MESSAGES = localizedCatalog({
   "fileType.family.ebook": "Sách điện tử",
   "fileType.family.other-custom": "Phần mở rộng tùy chỉnh",
   "settings.general.language.description": "Chọn “Theo Obsidian” để sử dụng ngôn ngữ giao diện của Obsidian.",
-  "settings.general.scanOnStartup.description": "Kiểm tra mọi liên kết khi Obsidian khởi động. Khi tắt, việc kiểm tra chỉ bắt đầu lúc mở thanh bên hoặc chạy thủ công.",
+  "settings.general.scanOnStartup.description": "Kiểm tra mọi liên kết khi khởi động Obsidian. Kể cả khi tắt, quá trình quét vẫn có thể bắt đầu nếu thanh bên đang mở được khôi phục hoặc gợi ý liên kết trong ghi chú được bật.",
   "settings.isolated.candidates.description": "Chọn loại tệp hiển thị trong kết quả tệp cô lập. Liên kết tới các loại tệp khác vẫn được tính khi xác định kết nối.",
   "settings.isolated.advancedMode.description": "Không có liên kết đến không có nghĩa là cô lập: nếu B.md tồn tại và A.md chứa [[B]], A.md vẫn có kết nối dù không tệp nào dẫn đến nó. Tùy chọn này chỉ hiện bộ lọc bổ sung.",
   "settings.expected.glob": "Glob",

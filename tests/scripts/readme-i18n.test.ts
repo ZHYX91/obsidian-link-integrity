@@ -48,7 +48,7 @@ describe("README marketplace link contract", () => {
       if (locale === "en" || locale === "zh-CN" || locale === "zh-TW") {
         expect(source, relativePath).toContain(t("ignore.scope.excludeGraph"));
       }
-      for (const key of ["index.start", "index.rebuild"] as const) {
+      for (const key of ["command.openSidebar", "index.start", "index.rebuild"] as const) {
         expect(source, relativePath).toContain(`**${t(key)}**`);
       }
     }
