@@ -172,9 +172,9 @@ export class IncrementalIndexController {
         const pause = scheduler.checkpoint();
         if (pause !== null) await pause;
       }
-    } else if (events.modifiedPaths.size > 0) {
+    } else if (events.directPaths.size > 0 && !events.allMetadataResolved) {
       const updates: FileRecordUpdate[] = [];
-      for (const path of events.modifiedPaths) {
+      for (const path of events.directPaths) {
         updates.push({ path, file: await raceWithAbort(this.port.getFileRecord(path), this.options.signal) });
         const pause = scheduler.checkpoint();
         if (pause !== null) await pause;
@@ -355,6 +355,7 @@ function coalesceEvents(events: readonly SourceEvent[]): CoalescedEvents {
   const directPaths = new Set<string>();
   const changedTargetPaths = new Set<string>();
   const modifiedPaths = new Set<string>();
+  const resolvedPaths = new Set<string>();
   let namespaceChanged = false;
   let allMetadataResolved = false;
   for (const event of events) {
@@ -369,6 +370,7 @@ function coalesceEvents(events: readonly SourceEvent[]): CoalescedEvents {
       else {
         directPaths.add(event.path);
         changedTargetPaths.add(event.path);
+        resolvedPaths.add(event.path);
       }
     } else {
       directPaths.add(event.path);
@@ -377,6 +379,8 @@ function coalesceEvents(events: readonly SourceEvent[]): CoalescedEvents {
       else namespaceChanged = true;
     }
   }
+  // A targeted resolver notification wins over a coincident ordinary edit.
+  for (const path of resolvedPaths) modifiedPaths.delete(path);
   return {
     directPaths,
     changedTargetPaths,

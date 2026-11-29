@@ -71,6 +71,49 @@ describe("host suffix-resolution dependencies", () => {
     } finally { incremental.stop(); }
   });
 
+  it("publishes the target fingerprint alongside a targeted metadata refresh", async () => {
+    const vault = suffixFixture({ "From.md": "[[Hub#Missing]]", "Hub.md": "" });
+    vault.caches.set("Hub.md", { headings: [] });
+    const store = new AtomicLinkIndexStore();
+    await new FullRebuildController(vault.port, store).rebuild();
+    const heading = () => store.current.getSourceSnapshot("From.md")?.occurrences[0]?.subpathStatus;
+    const incremental = new IncrementalIndexController(vault.port, store);
+    incremental.start();
+    try {
+      expect(heading()).toBe("missing-heading");
+      vault.caches.delete("Hub.md");
+      incremental.enqueue({ type: "metadata-resolved", path: "Hub.md" });
+      await incremental.whenIdle();
+      expect(heading()).toBe("pending");
+      vault.caches.set("Hub.md", { headings: [] });
+      incremental.enqueue({ type: "modify", path: "Hub.md" });
+      await incremental.whenIdle();
+      expect(heading()).toBe("missing-heading");
+      const clean = (await new FullRebuildController(vault.port, new AtomicLinkIndexStore()).rebuild()).index;
+      expect(store.current.toCanonicalState()).toEqual(clean.toCanonicalState());
+    } finally { incremental.stop(); }
+  });
+
+  it.each([true, false])("retains explicit resolver changes when the ordinary edit arrives first: %s", async (modifyFirst) => {
+    const vault = suffixFixture({ "From.md": "[[Hub]]", "Hub.md": "" });
+    vault.caches.set("Hub.md", { headings: [] });
+    vault.unavailable.add("Hub.md");
+    const store = new AtomicLinkIndexStore();
+    await new FullRebuildController(vault.port, store).rebuild();
+    const incremental = new IncrementalIndexController(vault.port, store);
+    incremental.start();
+    try {
+      expect(queryBrokenLinks(store.current)).toHaveLength(1);
+      vault.unavailable.clear();
+      const types = modifyFirst ? ["modify", "metadata-resolved"] as const : ["metadata-resolved", "modify"] as const;
+      for (const type of types) incremental.enqueue({ type, path: "Hub.md" });
+      await incremental.whenIdle();
+      expect(queryBrokenLinks(store.current)).toHaveLength(0);
+      const clean = (await new FullRebuildController(vault.port, new AtomicLinkIndexStore()).rebuild()).index;
+      expect(store.current.toCanonicalState()).toEqual(clean.toCanonicalState());
+    } finally { incremental.stop(); }
+  });
+
   it("retains multi-extension dependencies across repeated policy rebuilds and target changes", async () => {
     const target = "assets/a.tar.gz.md";
     const vault = suffixFixture({ "S.md": "[[assets/a.tar.gz.md]] and [[assets/a.tar.gz]]" });
