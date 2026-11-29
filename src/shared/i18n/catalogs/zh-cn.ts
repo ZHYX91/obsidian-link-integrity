@@ -183,7 +183,7 @@ export const ZH_CN_MESSAGES = {
   "settings.general.language.description": "选择“跟随 Obsidian”可使用 Obsidian 的界面语言。",
   "settings.general.language.auto": "跟随 Obsidian",
   "settings.general.scanOnStartup": "启动时扫描",
-  "settings.general.scanOnStartup.description": "启动 Obsidian 后检查全部链接。关闭时，直到你打开侧栏或手动发起扫描才会开始检查。",
+  "settings.general.scanOnStartup.description": "打开仓库时检查所有链接。即使关闭，恢复上次打开的侧栏或启用正文链接提示时，也会扫描。",
   "settings.general.defaultTab": "默认侧栏页签",
   "settings.general.indexMaintenance": "链接索引",
   "settings.general.indexMaintenance.description": "文件变化后会自动更新结果。遇到异常或想重新检查所有文件时，可重建索引。",

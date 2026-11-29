@@ -4,6 +4,39 @@
 
 Find links that no longer work and files that aren't connected to other notes in your Obsidian vault. Link Integrity shows you what to check, without changing your notes or deleting files.
 
+## Requirements and compatibility
+
+- Obsidian 1.12.7 or later.
+- Supports desktop and mobile Obsidian. The project's formal host-acceptance plan treats desktop Obsidian and Android emulators separately; Android physical devices and iOS are outside that test scope.
+- Checks the current Vault only. It does not check external websites or remote resources.
+
+## Installation
+
+Open **Settings → Community plugins → Browse**, search for **Link Integrity**, and install it. If it is not available in your catalog, download `link-integrity-<version>.zip` from the [latest GitHub release](https://github.com/ZHYX91/obsidian-link-integrity/releases/latest).
+
+For a manual installation, place `main.js`, `manifest.json`, and `styles.css` in `Vault/.obsidian/plugins/link-integrity/`, reload Obsidian, and enable Link Integrity. During upgrades, replace only those three files and preserve `data.json` unless you explicitly want to reset the plugin settings.
+
+## Usage
+
+1. Enable Link Integrity under **Settings → Community plugins**.
+2. Run **Open Link Integrity** from the command palette or open the sidebar from the ribbon.
+3. Choose **Broken links** to find a missing target, or **Isolated files** to review files without connections. Select a result to open its source. Use the isolated-file filters to narrow the current view without changing your saved defaults.
+
+Startup scanning is off by default. Opening the sidebar or checking the current note builds the index when needed. If Obsidian restores an open sidebar or in-note hints are enabled, scanning can still start when you open the vault. General settings also offer **Build index** and **Rebuild index**.
+
+Turn on **Show broken links in note text** in **Broken links** settings to show hints while reading or editing. It is off by default and does not change how links open. Run **Diagnose broken links in the current note** from the command palette to see the reasons and jump to their source. Links still updating or without a precise source position stay unmarked; review them in the sidebar.
+
+### How to read the results
+
+**Isolation uses valid connections between existing Vault files:**
+
+- **Isolated:** `A.md` has no valid link to another existing file and no other file links to it. Self-links and external URLs do not count as connections.
+- **No incoming links, but not isolated:** `B.md` exists and `A.md` links to it using `[[B]]`. Nothing links back to `A.md`, yet its outgoing link still connects it to `B.md`. To see cases like this, enable **Files with no incoming links** in settings (off by default), then select that filter in the sidebar.
+- **Isolated with broken links:** `A.md` only contains `[[Missing]]`, the target does not exist, and no other file links to `A.md`. It has no *valid* connection, so it is still isolated, but the broken-link warning is a reason to **review the file instead of assuming it can be deleted**.
+- **Expected isolated:** a standalone template or archive can be marked **Expected isolated**; it stays a real file, moves out of the main isolated count, and is never deleted or repaired by the plugin.
+
+If `[[B#Plan]]` points to an existing `B.md` with no heading named `Plan`, the files are connected. The missing heading appears under broken links.
+
 ## Screenshots
 
 Review broken links and isolated files from one compact sidebar:
@@ -27,39 +60,11 @@ Configure indexing, ignore rules, file types, and expected-isolation rules in Ob
 - Builds a complete index when needed and keeps it up to date as the Vault changes, without requiring a routine manual refresh.
 - Opens each reported problem at its source when precise navigation is available. All scanning, matching, and indexing stays local.
 
-Dynamic Bases query results are not treated as links. If a target file exists but a heading or block is missing, Link Integrity still considers the two files connected and reports the missing heading or block separately.
-
-## Requirements and compatibility
-
-- Obsidian 1.12.7 or later.
-- Supports desktop and mobile Obsidian. The project's formal host-acceptance plan treats desktop Obsidian and Android emulators separately; Android physical devices and iOS are outside that test scope.
-- Checks the current Vault only. It does not check external websites or remote resources.
-
-## Installation
-
-Open **Settings → Community plugins → Browse**, search for **Link Integrity**, and install it. If it is not available in your catalog, download `link-integrity-<version>.zip` from the [latest GitHub release](https://github.com/ZHYX91/obsidian-link-integrity/releases/latest).
-
-For a manual installation, place `main.js`, `manifest.json`, and `styles.css` in `Vault/.obsidian/plugins/link-integrity/`, reload Obsidian, and enable Link Integrity. During upgrades, replace only those three files and preserve `data.json` unless you explicitly want to reset the plugin settings.
-
-## Usage
-
-1. Enable Link Integrity under **Settings → Community plugins**.
-2. Open Link Integrity from the ribbon or command palette. The sidebar contains **Broken links** and **Isolated files**.
-3. Select a result to open its source. Use the isolated-file filters to narrow the current view without changing your saved defaults.
-4. Startup scanning is off by default. Opening the sidebar builds the index when needed; you can also use **Build index** or **Rebuild index** in General settings. After the first successful build, changes in the Vault update the results automatically.
-
-Turn on **Show broken links in note text** in **Broken links** settings to show hints while reading or editing. It is off by default and does not change how links open. Run **Diagnose broken links in the current note** from the command palette to see the reasons and jump to their source. Links still updating or without a precise source position stay unmarked; review them in the sidebar.
+Dynamic Bases query results are not treated as links. Missing blocks in existing files are reported in the same way as missing headings.
 
 ## Settings
 
 **User guide** and **Report an issue** are in **General → Help and support**. The guide opens in the current interface language.
-
-**Isolation uses valid connections between existing Vault files:**
-
-- **Isolated:** `A.md` has no valid link to another existing file and no other file links to it. Self-links and external URLs do not count as connections.
-- **No incoming links, but not isolated:** `B.md` exists and `A.md` links to it using `[[B]]`. Nothing links back to `A.md`, yet its outgoing link still connects it to `B.md`. The optional **Files with no incoming links** filter will show cases like this; the regular Isolated files view will not.
-- **Isolated with broken links:** `A.md` only contains `[[Missing]]`, the target does not exist, and no other file links to `A.md`. It has no *valid* connection, so it is still isolated, but the broken-link warning is a reason to **review the file instead of assuming it can be deleted**.
-- **Expected isolated:** a standalone template or archive can be marked **Expected isolated**; it stays a real file, moves out of the main isolated count, and is never deleted or repaired by the plugin.
 
 - **General** controls language, startup scanning, default result views, and Build/Rebuild index actions. **Follow Obsidian** is the default language choice.
 - **Broken links** controls which problems are shown and lets you create named ignore rules with a match preview.
@@ -85,16 +90,7 @@ All indexing runs locally. Link Integrity does not upload Vault content, require
 
 ## Development
 
-Use Node.js 24.19.0 and npm 11.17.0. Run `npm ci`, then `npm run check`.
-
-Developer documentation:
-
-- Product requirements: [English](https://github.com/ZHYX91/obsidian-link-integrity/blob/main/docs/product-requirements.md) · [简体中文](https://github.com/ZHYX91/obsidian-link-integrity/blob/main/docs/product-requirements.zh-CN.md)
-- UX specification: [English](https://github.com/ZHYX91/obsidian-link-integrity/blob/main/docs/ux-spec.md) · [简体中文](https://github.com/ZHYX91/obsidian-link-integrity/blob/main/docs/ux-spec.zh-CN.md)
-- Architecture: [English](https://github.com/ZHYX91/obsidian-link-integrity/blob/main/docs/architecture.md) · [简体中文](https://github.com/ZHYX91/obsidian-link-integrity/blob/main/docs/architecture.zh-CN.md)
-- Testing: [English](https://github.com/ZHYX91/obsidian-link-integrity/blob/main/docs/testing-strategy.md) · [简体中文](https://github.com/ZHYX91/obsidian-link-integrity/blob/main/docs/testing-strategy.zh-CN.md)
-
-Project links: [Contributing](https://github.com/ZHYX91/obsidian-link-integrity/blob/main/CONTRIBUTING.md) · [Changelog](https://github.com/ZHYX91/obsidian-link-integrity/blob/main/CHANGELOG.md) · [Security](https://github.com/ZHYX91/obsidian-link-integrity/blob/main/SECURITY.md)
+[Developer documentation](https://github.com/ZHYX91/obsidian-link-integrity/blob/main/docs/README.md) · [Contributing](https://github.com/ZHYX91/obsidian-link-integrity/blob/main/CONTRIBUTING.md)
 
 ## Support
 

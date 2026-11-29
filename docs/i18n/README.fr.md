@@ -4,6 +4,36 @@
 
 Link Integrity vous aide à repérer les liens qui ne fonctionnent plus et les fichiers sans lien valide avec d’autres fichiers de votre coffre Obsidian. Il affiche les problèmes sans modifier les notes ni supprimer de fichiers.
 
+## Prérequis et compatibilité
+
+- Obsidian 1.12.7 ou version ultérieure.
+- Compatible avec Obsidian sur ordinateur et mobile. Le plan de validation distingue les hôtes de bureau de l’émulateur Android ; les appareils Android physiques et iOS restent hors du périmètre de cette validation.
+- Seul le Vault courant est vérifié. Les sites Web externes et ressources distantes ne le sont pas.
+
+## Installation
+
+Ouvrez **Paramètres → Modules complémentaires → Parcourir**, recherchez **Link Integrity** et installez-le. S’il n’apparaît pas dans le catalogue, téléchargez `link-integrity-<version>.zip` depuis la [dernière version GitHub](https://github.com/ZHYX91/obsidian-link-integrity/releases/latest).
+
+Pour une installation manuelle, placez `main.js`, `manifest.json` et `styles.css` dans `Vault/.obsidian/plugins/link-integrity/`. Rechargez ensuite Obsidian et activez Link Integrity. Lors d’une mise à niveau, remplacez seulement ces trois fichiers et conservez `data.json`, sauf si vous souhaitez réinitialiser les paramètres.
+
+## Utilisation
+
+1. Activez Link Integrity dans les modules complémentaires.
+2. Lancez **Ouvrir Link Integrity** dans la palette de commandes ou ouvrez le panneau latéral depuis le ruban.
+3. Choisissez **Liens rompus** pour repérer les cibles manquantes, ou **Fichiers isolés** pour examiner les fichiers sans liens. Sélectionnez un résultat pour ouvrir sa source. Les filtres de fichiers isolés ne changent que la vue courante, pas vos valeurs par défaut enregistrées.
+
+L’analyse au démarrage est désactivée par défaut. Ouvrir le panneau latéral ou vérifier la note active crée l’index si nécessaire. Si Obsidian restaure le panneau ouvert ou si les indices dans les notes sont activés, l’analyse peut commencer dès l’ouverture du coffre. Les paramètres généraux proposent aussi **Créer l’index** et **Reconstruire l’index**.
+
+Activez **Signaler les liens cassés dans le texte** dans **Liens rompus** pour afficher les indications en lecture et en édition. Cette option est désactivée par défaut et ne change pas l’ouverture des liens. Lancez **Diagnostiquer les liens cassés de la note actuelle** dans la palette de commandes pour consulter les causes et rejoindre leur source. Les liens en cours de mise à jour ou sans position précise restent non marqués ; consultez la barre latérale.
+
+### Lire les résultats
+
+Exemple : si `A.md` contient un lien vers `[[B]]` et que `B.md` existe, `A.md` n’est pas isolé même sans lien entrant. S’il ne contient que `[[Missing]]` sans autre connexion valide, il reste isolé, mais cela ne signifie pas qu’il faut le supprimer.
+
+Si `[[B#Plan]]` pointe vers une note `B.md` qui existe mais ne contient pas le titre `Plan`, les deux fichiers sont reliés. Le titre manquant est signalé séparément dans les liens rompus.
+
+Pour repérer les notes vers lesquelles aucun autre fichier ne pointe, activez le filtre « Fichiers sans liens entrants » dans les réglages, puis sélectionnez-le dans la barre latérale. Il est désactivé par défaut. Marquez un modèle autonome comme « Isolation attendue » pour le retirer du décompte principal des fichiers isolés. Le fichier et les signalements de liens rompus sont conservés.
+
 ## Captures d’écran
 
 Consultez les liens invalides et les fichiers isolés dans une barre latérale compacte :
@@ -29,32 +59,9 @@ Gérez l’index, les règles d’exclusion, les types de fichiers et les règle
 
 Les résultats dynamiques des requêtes Bases ne sont pas automatiquement considérés comme des liens. Si le fichier cible existe mais qu’un titre ou un bloc manque, les deux fichiers restent considérés comme reliés et l’élément manquant est signalé séparément.
 
-## Prérequis et compatibilité
-
-- Obsidian 1.12.7 ou version ultérieure.
-- Compatible avec Obsidian sur ordinateur et mobile. Le plan de validation distingue les hôtes de bureau de l’émulateur Android ; les appareils Android physiques et iOS restent hors du périmètre de cette validation.
-- Seul le Vault courant est vérifié. Les sites Web externes et ressources distantes ne le sont pas.
-
-## Installation
-
-Ouvrez **Paramètres → Modules complémentaires → Parcourir**, recherchez **Link Integrity** et installez-le. S’il n’apparaît pas dans le catalogue, téléchargez `link-integrity-<version>.zip` depuis la [dernière version GitHub](https://github.com/ZHYX91/obsidian-link-integrity/releases/latest).
-
-Pour une installation manuelle, placez `main.js`, `manifest.json` et `styles.css` dans `Vault/.obsidian/plugins/link-integrity/`. Rechargez ensuite Obsidian et activez Link Integrity. Lors d’une mise à niveau, remplacez seulement ces trois fichiers et conservez `data.json`, sauf si vous souhaitez réinitialiser les paramètres.
-
-## Utilisation
-
-1. Activez Link Integrity dans les modules complémentaires.
-2. Ouvrez Link Integrity depuis le ruban ou la palette de commandes. La barre latérale contient **Liens rompus** et **Fichiers isolés**.
-3. Sélectionnez un résultat pour ouvrir sa source. Les filtres de fichiers isolés ne changent que la vue courante, pas vos valeurs par défaut enregistrées.
-4. L’analyse au démarrage est désactivée par défaut. L’ouverture de la barre latérale construit l’index lorsque nécessaire ; vous pouvez aussi utiliser **Créer l’index** ou **Reconstruire l’index** dans Général. Après la première construction réussie, les changements du Vault mettent les résultats à jour automatiquement.
-
-Activez **Signaler les liens cassés dans le texte** dans **Liens rompus** pour afficher les indications en lecture et en édition. Cette option est désactivée par défaut et ne change pas l’ouverture des liens. Lancez **Diagnostiquer les liens cassés de la note actuelle** dans la palette de commandes pour consulter les causes et rejoindre leur source. Les liens en cours de mise à jour ou sans position précise restent non marqués ; consultez la barre latérale.
-
 ## Paramètres
 
 **Guide d’utilisation** et **Signaler un problème** se trouvent dans **Général → Aide et assistance**. Le guide s’ouvre dans la langue de l’interface.
-
-Exemple : si `A.md` contient un lien vers `[[B]]` et que `B.md` existe, `A.md` n’est pas isolé même sans lien entrant. S’il ne contient que `[[Missing]]` sans autre connexion valide, il reste isolé, mais cela ne signifie pas qu’il faut le supprimer.
 
 - **Général** : langue, analyse au démarrage, vues par défaut et commandes de construction/reconstruction de l’index. La langue par défaut est **Suivre Obsidian**.
 - **Liens rompus** : types de problèmes affichés et règles d’exclusion nommées avec aperçu des correspondances.
@@ -80,9 +87,7 @@ L’indexation est locale. Link Integrity ne téléverse pas le Vault, ne demand
 
 ## Développement
 
-Utilisez Node.js 24.19.0 et npm 11.17.0. Exécutez `npm ci`, puis `npm run check`.
-
-Documentation développeur : [produit](../product-requirements.md), [UX](../ux-spec.md), [architecture](../architecture.md), [tests](../testing-strategy.md). Les sources chinoises correspondantes se trouvent dans le même dossier.
+[Documentation de développement](../README.md) · [Contribuer](../../CONTRIBUTING.md)
 
 ## Assistance
 

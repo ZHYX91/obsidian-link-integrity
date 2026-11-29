@@ -93,7 +93,7 @@ describe("body runtime composition", () => {
       setSelection: vi.fn(), scrollIntoView: vi.fn(), focus: vi.fn() } as unknown as Editor;
     const view = new MarkdownView(null as never);
     const leaf = { view };
-    Object.assign(view, { file: test.files.get(test.path), editor, leaf, containerEl: document.createElement("div") });
+    Object.assign(view, { file: test.files.get(test.path), getMode: () => "source", editor, leaf, containerEl: document.createElement("div") });
     try {
       await runtime.current(editor, view);
       const row = document.querySelector<HTMLButtonElement>(".link-integrity-body-diagnostic")!;
@@ -111,7 +111,7 @@ describe("body runtime composition", () => {
       () => new Promise<void>((resolve) => { ready = resolve; }), () => test.settings, () => true, vi.fn());
     const view = new MarkdownView(null as never);
     const leaf = { view, setViewState: vi.fn(async () => {}) };
-    Object.assign(view, { file: test.files.get(test.path), leaf, containerEl: document.createElement("div") });
+    Object.assign(view, { file: test.files.get(test.path), getMode: () => "preview", getViewData: () => test.text, leaf, containerEl: document.createElement("div") });
     const replacement = new MarkdownView(null as never);
     try {
       const opening = runtime.preview(view);
@@ -129,9 +129,9 @@ describe("body runtime composition", () => {
     } finally { runtime.close(); }
   });
   it.each(["\n", "\r\n", "\r"])("revalidates Reading diagnostics with editor EOL %j", async (eol) => {
-    const test = bodySetup("intro\r\n[[Missing|Label]] [[Missing|Label]]"); const select = vi.fn(); const setViewState = vi.fn(async () => {});
+    const test = bodySetup("intro\r\n[[Missing|Label]] [[Missing|Label]]"); const select = vi.fn(); let mode = "preview"; const setViewState = vi.fn(async () => { mode = "source"; });
     const view = new MarkdownView(null as never);
-    Object.assign(view, { file: test.files.get(test.path), getMode: () => "preview", containerEl: document.createElement("div"),
+    Object.assign(view, { file: test.files.get(test.path), getMode: () => mode, getViewData: () => test.text, containerEl: document.createElement("div"),
       editor: { getValue: () => test.text.replace(/\r\n/gu, eol), offsetToPos: (offset: number) => ({ line: 0, ch: offset }), setSelection: select, scrollIntoView: vi.fn(), focus: vi.fn() },
       leaf: { view, setViewState } });
     Object.assign(test.app, { workspace: { getActiveViewOfType: () => view } });
@@ -145,6 +145,49 @@ describe("body runtime composition", () => {
     expect(select).toHaveBeenCalledWith({ line: 0, ch: 23 + eol.length }, { line: 0, ch: 40 + eol.length });
     expect(view.editor.focus).toHaveBeenCalledOnce();
     runtime.close(); expect(command.checkCallback(true)).toBe(false);
+  });
+  it("keeps Reading diagnostics pending when the displayed note differs from the saved text", async () => {
+    const test = bodySetup();
+    const runtime = new BodyLinkRuntime(test.app, () => test.index, async () => {}, () => test.settings, () => true, vi.fn());
+    const view = new MarkdownView(null as never);
+    Object.assign(view, { file: test.files.get(test.path), getMode: () => "preview", getViewData: () => "No broken link here",
+      containerEl: document.createElement("div"), leaf: { view } });
+    try {
+      await runtime.preview(view);
+      expect(document.querySelector("dialog")).not.toBeNull();
+      expect(document.querySelector(".link-integrity-body-diagnostic")).toBeNull();
+    } finally { runtime.close(); }
+  });
+  it.each(["mode", "text"] as const)("ignores a Reading request after its %s changes", async (kind) => {
+    const test = bodySetup(); let ready!: () => void;
+    const runtime = new BodyLinkRuntime(test.app, () => test.index, () => new Promise<void>((resolve) => { ready = resolve; }),
+      () => test.settings, () => true, vi.fn());
+    const view = new MarkdownView(null as never);
+    let mode = "preview"; let text = test.text;
+    Object.assign(view, { file: test.files.get(test.path), getMode: () => mode, getViewData: () => text,
+      containerEl: document.createElement("div"), leaf: { view } });
+    try {
+      const opening = runtime.preview(view);
+      if (kind === "mode") mode = "source"; else text = "changed";
+      ready(); await opening;
+      expect(document.querySelector("dialog")).toBeNull();
+    } finally { runtime.close(); }
+  });
+  it.each(["reading-mode", "reading-text", "source-mode"] as const)("does not navigate an old row after a %s change", async (kind) => {
+    const test = bodySetup(); const runtime = new BodyLinkRuntime(test.app, () => test.index, async () => {}, () => test.settings, () => true, vi.fn());
+    const view = new MarkdownView(null as never); let mode = kind === "source-mode" ? "source" : "preview"; let text = test.text;
+    const editor = { getValue: () => test.text, offsetToPos: () => ({ line: 0, ch: 0 }), setSelection: vi.fn(), scrollIntoView: vi.fn(), focus: vi.fn() };
+    const leaf = { view, setViewState: vi.fn(async () => {}) };
+    Object.assign(view, { file: test.files.get(test.path), editor, leaf, getMode: () => mode, getViewData: () => text,
+      containerEl: document.createElement("div") });
+    try {
+      if (mode === "source") await runtime.current(view.editor, view); else await runtime.preview(view);
+      const row = document.querySelector<HTMLButtonElement>(".link-integrity-body-diagnostic")!;
+      if (kind === "reading-text") text = "changed"; else mode = mode === "source" ? "preview" : "source";
+      row.click();
+      expect(leaf.setViewState).not.toHaveBeenCalled();
+      expect(editor.setSelection).not.toHaveBeenCalled();
+    } finally { runtime.close(); }
   });
   it("releases pending metadata for deleted/non-Markdown paths", () => {
     const test = bodySetup(); const runtime = new BodyLinkRuntime(test.app, () => test.index, async () => {}, () => test.settings, () => true, vi.fn());

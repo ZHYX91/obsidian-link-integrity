@@ -62,7 +62,7 @@ export function renderImperativeSettings(
     button.addEventListener("keydown", (event) => {
       const next = moveHorizontalTabIndex(
         index,
-        event.key,
+        event,
         pages.length,
         context.translator.direction,
       );

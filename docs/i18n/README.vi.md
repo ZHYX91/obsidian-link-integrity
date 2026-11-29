@@ -4,6 +4,36 @@
 
 Link Integrity giúp tìm các liên kết không còn hoạt động và những tệp không có kết nối hợp lệ với tệp khác trong kho Obsidian. Plugin chỉ hiển thị kết quả kiểm tra, không sửa liên kết hay xóa tệp.
 
+## Yêu cầu và khả năng tương thích
+
+- Obsidian 1.12.7 trở lên.
+- Hỗ trợ Obsidian trên máy tính và thiết bị di động. Phạm vi kiểm thử chính thức tách máy tính khỏi trình giả lập Android; thiết bị Android thực tế và iOS không thuộc phạm vi nghiệm thu đó.
+- Chỉ kiểm tra Vault hiện tại. Không kiểm tra website bên ngoài hoặc tài nguyên từ xa.
+
+## Cài đặt
+
+Mở **Cài đặt → Plugin cộng đồng → Duyệt**, tìm **Link Integrity** và cài đặt. Nếu plugin chưa xuất hiện trong danh mục, hãy tải `link-integrity-<version>.zip` từ [bản phát hành GitHub mới nhất](https://github.com/ZHYX91/obsidian-link-integrity/releases/latest).
+
+Cài thủ công bằng cách đặt `main.js`, `manifest.json` và `styles.css` vào `Vault/.obsidian/plugins/link-integrity/`. Sau đó tải lại Obsidian và bật Link Integrity. Khi nâng cấp, chỉ thay ba tệp này và giữ `data.json`, trừ khi bạn muốn đặt lại cài đặt.
+
+## Cách dùng
+
+1. Bật Link Integrity trong plugin cộng đồng.
+2. Chạy **Mở Link Integrity** từ bảng lệnh hoặc mở thanh bên bằng biểu tượng trên thanh công cụ.
+3. Chọn **Liên kết hỏng** để tìm đích liên kết bị thiếu, hoặc **Tệp cô lập** để xem các tệp không kết nối với tệp nào khác. Chọn một kết quả để mở tệp nguồn. Bộ lọc tệp cô lập chỉ thay đổi chế độ xem hiện tại, không thay đổi giá trị mặc định đã lưu.
+
+Mặc định, tính năng quét khi khởi động bị tắt. Khi mở thanh bên hoặc kiểm tra ghi chú hiện tại, phần bổ trợ sẽ tạo chỉ mục nếu cần. Nếu Obsidian khôi phục thanh bên đang mở hoặc bạn đã bật gợi ý liên kết hỏng trong ghi chú, quá trình quét có thể bắt đầu ngay khi mở kho. Trong cài đặt chung còn có **Tạo chỉ mục** và **Xây dựng lại chỉ mục**.
+
+Bật **Hiển thị liên kết hỏng trong nội dung** trong **Liên kết hỏng** để thấy cảnh báo khi đọc hoặc chỉnh sửa. Tùy chọn này mặc định tắt và không thay đổi cách mở liên kết. Chạy **Chẩn đoán liên kết hỏng trong ghi chú hiện tại** từ bảng lệnh để xem nguyên nhân và chuyển đến nguồn. Liên kết đang cập nhật hoặc chưa xác định được vị trí chính xác sẽ không được đánh dấu; hãy kiểm tra trong thanh bên.
+
+### Cách đọc kết quả
+
+Ví dụ, `A.md` liên kết tới `[[B]]` và `B.md` tồn tại thì `A.md` không cô lập dù không có liên kết nào trỏ vào nó. Nếu chỉ có `[[Missing]]` mà không có kết nối hợp lệ khác, tệp vẫn được xem là cô lập nhưng phải kiểm tra trước khi xóa.
+
+Nếu `[[B#Plan]]` trỏ đến ghi chú `B.md` có thật nhưng không có tiêu đề `Plan`, hai tệp vẫn được tính là có liên kết. Tiêu đề bị thiếu được báo riêng trong danh sách liên kết hỏng.
+
+Để tìm các ghi chú không có tệp nào khác trỏ đến, hãy bật bộ lọc “Tệp không có liên kết đến” trong cài đặt rồi chọn bộ lọc đó ở thanh bên. Bộ lọc mặc định tắt. Đánh dấu một mẫu dùng độc lập là “Cô lập dự kiến” sẽ đưa mẫu ra khỏi tổng số tệp cô lập chính. Tệp và các cảnh báo liên kết hỏng vẫn được giữ lại.
+
 ## Ảnh chụp màn hình
 
 Xem liên kết hỏng và tệp cô lập trong một thanh bên gọn nhẹ:
@@ -29,32 +59,9 @@ Quản lý chỉ mục, quy tắc bỏ qua, loại tệp và quy tắc cô lập
 
 Kết quả động từ truy vấn Bases không tự động được xem là liên kết. Nếu tệp đích tồn tại nhưng thiếu tiêu đề hoặc khối, hai tệp vẫn được xem là có kết nối và phần bị thiếu sẽ được báo riêng.
 
-## Yêu cầu và khả năng tương thích
-
-- Obsidian 1.12.7 trở lên.
-- Hỗ trợ Obsidian trên máy tính và thiết bị di động. Phạm vi kiểm thử chính thức tách máy tính khỏi trình giả lập Android; thiết bị Android thực tế và iOS không thuộc phạm vi nghiệm thu đó.
-- Chỉ kiểm tra Vault hiện tại. Không kiểm tra website bên ngoài hoặc tài nguyên từ xa.
-
-## Cài đặt
-
-Mở **Cài đặt → Plugin cộng đồng → Duyệt**, tìm **Link Integrity** và cài đặt. Nếu plugin chưa xuất hiện trong danh mục, hãy tải `link-integrity-<version>.zip` từ [bản phát hành GitHub mới nhất](https://github.com/ZHYX91/obsidian-link-integrity/releases/latest).
-
-Cài thủ công bằng cách đặt `main.js`, `manifest.json` và `styles.css` vào `Vault/.obsidian/plugins/link-integrity/`. Sau đó tải lại Obsidian và bật Link Integrity. Khi nâng cấp, chỉ thay ba tệp này và giữ `data.json`, trừ khi bạn muốn đặt lại cài đặt.
-
-## Cách dùng
-
-1. Bật Link Integrity trong plugin cộng đồng.
-2. Mở Link Integrity từ ribbon hoặc bảng lệnh. Thanh bên có **Liên kết hỏng** và **Tệp cô lập**.
-3. Chọn một kết quả để mở tệp nguồn. Bộ lọc tệp cô lập chỉ thay đổi chế độ xem hiện tại, không thay đổi giá trị mặc định đã lưu.
-4. Quét khi khởi động mặc định bị tắt. Khi mở thanh bên, chỉ mục sẽ được tạo khi cần; bạn cũng có thể dùng **Tạo chỉ mục** hoặc **Xây dựng lại chỉ mục** trong phần Chung. Sau lần tạo đầu tiên thành công, thay đổi trong Vault sẽ tự động cập nhật kết quả.
-
-Bật **Hiển thị liên kết hỏng trong nội dung** trong **Liên kết hỏng** để thấy cảnh báo khi đọc hoặc chỉnh sửa. Tùy chọn này mặc định tắt và không thay đổi cách mở liên kết. Chạy **Chẩn đoán liên kết hỏng trong ghi chú hiện tại** từ bảng lệnh để xem nguyên nhân và chuyển đến nguồn. Liên kết đang cập nhật hoặc chưa xác định được vị trí chính xác sẽ không được đánh dấu; hãy kiểm tra trong thanh bên.
-
 ## Tùy chọn
 
 **Hướng dẫn sử dụng** và **Báo cáo sự cố** nằm trong **Chung → Trợ giúp và hỗ trợ**. Hướng dẫn mở bằng ngôn ngữ giao diện hiện tại.
-
-Ví dụ, `A.md` liên kết tới `[[B]]` và `B.md` tồn tại thì `A.md` không cô lập dù không có liên kết nào trỏ vào nó. Nếu chỉ có `[[Missing]]` mà không có kết nối hợp lệ khác, tệp vẫn được xem là cô lập nhưng phải kiểm tra trước khi xóa.
 
 - **Chung**: ngôn ngữ, quét khi khởi động, chế độ xem mặc định và thao tác tạo/tạo lại chỉ mục. Ngôn ngữ mặc định là **Theo Obsidian**.
 - **Liên kết hỏng**: chọn loại vấn đề cần hiển thị và quản lý quy tắc bỏ qua có tên kèm xem trước số mục khớp.
@@ -80,9 +87,7 @@ Lập chỉ mục chạy cục bộ. Plugin không tải Vault lên, không yêu
 
 ## Phát triển
 
-Dùng Node.js 24.19.0 và npm 11.17.0. Chạy `npm ci`, sau đó `npm run check`.
-
-Tài liệu cho nhà phát triển: [sản phẩm](../product-requirements.md), [UX](../ux-spec.md), [kiến trúc](../architecture.md), [kiểm thử](../testing-strategy.md). Bản gốc tiếng Trung tương ứng nằm trong cùng thư mục.
+[Tài liệu phát triển](../README.md) · [Hướng dẫn đóng góp](../../CONTRIBUTING.md)
 
 ## Hỗ trợ
 

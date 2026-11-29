@@ -182,7 +182,7 @@ export const ZH_TW_MESSAGES = {
   "settings.general.language.description": "選擇「跟隨 Obsidian」可使用 Obsidian 的介面語言。",
   "settings.general.language.auto": "跟隨 Obsidian",
   "settings.general.scanOnStartup": "啟動時掃描",
-  "settings.general.scanOnStartup.description": "啟動 Obsidian 後檢查所有連結。關閉時，要等到開啟側欄或手動啟動掃描才會開始檢查。",
+  "settings.general.scanOnStartup.description": "開啟儲存庫時檢查所有連結。即使關閉，還原上次開啟的側欄或啟用內文連結提示時，仍會掃描。",
   "settings.general.defaultTab": "預設側欄頁籤",
   "settings.general.indexMaintenance": "連結索引",
   "settings.general.indexMaintenance.description": "檔案變更後會自動更新結果。遇到錯誤或想重新檢查所有檔案時，可重建索引。",

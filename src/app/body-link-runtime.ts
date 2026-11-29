@@ -100,12 +100,13 @@ export class BodyLinkRuntime {
     this.proofActivated = true;
     const file = view.file;
     const path = file.path;
-    const ownsReadingView = () => view.leaf.view === view && view.file === file && file.path === path;
+    if (view.getMode() !== "preview") return;
+    const text = view.getViewData();
+    const ownsReadingView = () => view.leaf.view === view && view.file === file && file.path === path &&
+      view.getMode() === "preview" && view.getViewData() === text;
     await this.ensureIndex();
     if (this.closed || !ownsReadingView()) return;
     const epoch = this.generation;
-    const text = await this.app.vault.cachedRead(file);
-    if (this.closed || epoch !== this.generation || !ownsReadingView()) return;
     const source = await this.service.source(path, text);
     if (this.closed || epoch !== this.generation || !ownsReadingView()) return;
     const close = openBodyLinkDiagnostics(view.containerEl.ownerDocument, this.translator(), source, (hint) => {
@@ -113,11 +114,11 @@ export class BodyLinkRuntime {
         if (this.closed || epoch !== this.generation || !ownsReadingView()) return;
         await view.leaf.setViewState({ type: "markdown", state: { file: path, mode: "source" } });
         const current = view.leaf.view;
-        if (this.closed || epoch !== this.generation || !(current instanceof MarkdownView) || current.file !== file || file.path !== path ||
+        if (this.closed || epoch !== this.generation || !(current instanceof MarkdownView) || current.getMode() !== "source" || current.file !== file || file.path !== path ||
           normalizedBodyText(current.editor.getValue()) !== normalizedBodyText(text)) return;
         const editorText = current.editor.getValue();
         const projected = await this.service.source(path, editorText);
-        if (this.closed || epoch !== this.generation || view.leaf.view !== current || current.file !== file || file.path !== path ||
+        if (this.closed || epoch !== this.generation || view.leaf.view !== current || current.getMode() !== "source" || current.file !== file || file.path !== path ||
           current.editor.getValue() !== editorText || projected.snapshot !== source.snapshot) return;
         // Both projections prove the same indexed occurrence against their own buffer.
         const exact = projected.hints.find((entry) => entry.occurrence === hint.occurrence);
@@ -132,7 +133,7 @@ export class BodyLinkRuntime {
     const file = info.file;
     const path = file.path; const text = editor.getValue();
     const ownsEditor = () => info.file === file && file.path === path &&
-      (!(info instanceof MarkdownView) || (info.leaf.view === info && info.editor === editor));
+      (!(info instanceof MarkdownView) || (info.leaf.view === info && info.getMode() === "source" && info.editor === editor));
     await this.ensureIndex();
     // The rebuild itself can invalidate; take a fresh epoch after ensuring a baseline.
     if (this.closed || !ownsEditor() || editor.getValue() !== text) return;

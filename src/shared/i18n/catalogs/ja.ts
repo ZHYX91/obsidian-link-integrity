@@ -227,7 +227,7 @@ export const JA_MESSAGES = localizedCatalog({
   "fileType.family.ebook": "電子書籍",
   "fileType.family.other-custom": "カスタム拡張子",
   "settings.general.language.description": "「Obsidian に従う」を選ぶと、Obsidian のインターフェース言語を使用します。",
-  "settings.general.scanOnStartup.description": "Obsidian の起動時にすべてのリンクを確認します。オフの場合、サイドバーを開くか手動で確認するまで開始しません。",
+  "settings.general.scanOnStartup.description": "Obsidian の起動時にすべてのリンクを確認します。オフでも、開いていたサイドバーが復元される場合や、本文内のリンク表示が有効な場合はスキャンが始まります。",
   "settings.isolated.candidates.description": "孤立ファイルの結果に表示するファイルの種類を選びます。選択していない種類へのリンクも接続の判定に含まれます。",
   "settings.isolated.advancedMode.description": "入力リンクがないことは孤立を意味しません。B.md が存在し、A.md に [[B]] があれば、A.md への入力リンクがなくても接続されています。この設定は追加フィルターを表示するだけです。",
   "settings.expected.glob": "Glob",

@@ -4,6 +4,36 @@
 
 Link Integrity te ayuda a encontrar enlaces que ya no funcionan y archivos sin conexiones válidas con otros archivos de tu bóveda de Obsidian. Muestra los problemas sin cambiar enlaces ni eliminar archivos.
 
+## Requisitos y compatibilidad
+
+- Obsidian 1.12.7 o posterior.
+- Compatible con Obsidian para escritorio y móvil. Las pruebas formales distinguen el entorno de escritorio del emulador Android; los dispositivos Android físicos y iOS quedan fuera de ese alcance de validación.
+- Solo comprueba el Vault actual. No revisa sitios web externos ni recursos remotos.
+
+## Instalación
+
+Abre **Ajustes → Complementos de la comunidad → Explorar**, busca **Link Integrity** e instálalo. Si todavía no aparece en el catálogo, descarga `link-integrity-<version>.zip` desde la [última versión de GitHub](https://github.com/ZHYX91/obsidian-link-integrity/releases/latest).
+
+Para una instalación manual, coloca `main.js`, `manifest.json` y `styles.css` en `Vault/.obsidian/plugins/link-integrity/`. Después, recarga Obsidian y activa Link Integrity. Al actualizar, sustituye solo esos tres archivos y conserva `data.json`, salvo que quieras restablecer la configuración.
+
+## Uso
+
+1. Activa Link Integrity en los complementos de la comunidad.
+2. Ejecuta **Abrir Link Integrity** desde la paleta de comandos o abre la barra lateral desde la cinta de opciones.
+3. Elige **Enlaces rotos** para encontrar destinos que faltan o **Archivos aislados** para revisar archivos sin conexiones. Selecciona un resultado para abrir su origen. Los filtros de archivos aislados solo cambian la vista actual y no modifican los valores predeterminados guardados.
+
+El análisis al iniciar está desactivado de forma predeterminada. Abrir la barra lateral o revisar la nota actual crea el índice cuando hace falta. Si Obsidian restaura la barra lateral abierta o están activados los avisos dentro de las notas, el análisis puede empezar al abrir la bóveda. En los ajustes generales también puedes elegir **Crear índice** o **Reconstruir índice**.
+
+Activa **Mostrar enlaces rotos en el texto** en **Enlaces rotos** para ver las marcas al leer o editar. La opción está desactivada por defecto y no cambia cómo se abren los enlaces. Ejecuta **Diagnosticar enlaces rotos de la nota actual** desde la paleta de comandos para ver las causas e ir al origen. Los enlaces que aún se están actualizando o cuya posición no es precisa quedan sin marcar; revísalos en la barra lateral.
+
+### Cómo interpretar los resultados
+
+Por ejemplo, si `A.md` enlaza a `[[B]]` y existe `B.md`, `A.md` no está aislado aunque nadie lo enlace. Si solo contiene `[[Missing]]` y no tiene otras conexiones válidas, aparecerá como aislado; revísalo antes de pensar en borrarlo.
+
+Si `[[B#Plan]]` apunta a una nota `B.md` que existe pero no contiene el título `Plan`, los dos archivos están conectados. El título ausente aparece por separado entre los enlaces rotos.
+
+Para encontrar notas a las que no apunta ningún otro archivo, activa el filtro «Archivos sin enlaces entrantes» en los ajustes y selecciónalo en la barra lateral. Está desactivado por defecto. Marca una plantilla independiente como «Aislamiento esperado» para quitarla del recuento principal de archivos aislados. Se conservan el archivo y los avisos de enlaces rotos.
+
 ## Capturas de pantalla
 
 Revisa enlaces rotos y archivos aislados en una barra lateral compacta:
@@ -29,32 +59,9 @@ Gestiona el índice, las reglas de exclusión, los tipos de archivo y las reglas
 
 Los resultados dinámicos de Bases no se tratan automáticamente como enlaces. Si existe el archivo de destino pero falta un encabezado o bloque, los archivos siguen considerándose conectados y se informa por separado de lo que falta.
 
-## Requisitos y compatibilidad
-
-- Obsidian 1.12.7 o posterior.
-- Compatible con Obsidian para escritorio y móvil. Las pruebas formales distinguen el entorno de escritorio del emulador Android; los dispositivos Android físicos y iOS quedan fuera de ese alcance de validación.
-- Solo comprueba el Vault actual. No revisa sitios web externos ni recursos remotos.
-
-## Instalación
-
-Abre **Ajustes → Complementos de la comunidad → Explorar**, busca **Link Integrity** e instálalo. Si todavía no aparece en el catálogo, descarga `link-integrity-<version>.zip` desde la [última versión de GitHub](https://github.com/ZHYX91/obsidian-link-integrity/releases/latest).
-
-Para una instalación manual, coloca `main.js`, `manifest.json` y `styles.css` en `Vault/.obsidian/plugins/link-integrity/`. Después, recarga Obsidian y activa Link Integrity. Al actualizar, sustituye solo esos tres archivos y conserva `data.json`, salvo que quieras restablecer la configuración.
-
-## Uso
-
-1. Activa Link Integrity en los complementos de la comunidad.
-2. Abre Link Integrity desde la cinta o la paleta de comandos. La barra lateral contiene **Enlaces rotos** e **Archivos aislados**.
-3. Selecciona un resultado para abrir su origen. Los filtros de archivos aislados solo cambian la vista actual y no modifican los valores predeterminados guardados.
-4. El análisis al iniciar está desactivado de forma predeterminada. Al abrir la barra lateral, el índice se crea cuando es necesario; también puedes usar **Crear índice** o **Reconstruir índice** en General. Después de la primera creación correcta, los cambios del Vault actualizan los resultados automáticamente.
-
-Activa **Mostrar enlaces rotos en el texto** en **Enlaces rotos** para ver las marcas al leer o editar. La opción está desactivada por defecto y no cambia cómo se abren los enlaces. Ejecuta **Diagnosticar enlaces rotos de la nota actual** desde la paleta de comandos para ver las causas e ir al origen. Los enlaces que aún se están actualizando o cuya posición no es precisa quedan sin marcar; revísalos en la barra lateral.
-
 ## Ajustes
 
 Encontrarás **Guía de uso** y **Informar de un problema** en **General → Ayuda y soporte**. La guía se abre en el idioma de la interfaz.
-
-Por ejemplo, si `A.md` enlaza a `[[B]]` y existe `B.md`, `A.md` no está aislado aunque nadie lo enlace. Si solo contiene `[[Missing]]` y no tiene otras conexiones válidas, aparecerá como aislado; revísalo antes de pensar en borrarlo.
 
 - **General**: idioma, análisis al inicio, vistas predeterminadas y acciones para crear o reconstruir el índice. El idioma predeterminado es **Seguir Obsidian**.
 - **Enlaces rotos**: qué problemas se muestran y qué reglas de exclusión con nombre se aplican, con vista previa de coincidencias.
@@ -80,9 +87,7 @@ La indexación es local. Link Integrity no sube contenido del Vault, no requiere
 
 ## Desarrollo
 
-Usa Node.js 24.19.0 y npm 11.17.0. Ejecuta `npm ci` y después `npm run check`.
-
-Documentación para desarrollo: [producto](../product-requirements.md), [UX](../ux-spec.md), [arquitectura](../architecture.md), [pruebas](../testing-strategy.md). Las fuentes chinas correspondientes están en la misma carpeta.
+[Documentación para desarrolladores](../README.md) · [Cómo contribuir](../../CONTRIBUTING.md)
 
 ## Soporte
 
