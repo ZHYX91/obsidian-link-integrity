@@ -5,12 +5,25 @@ import {
   revealHorizontalTab,
 } from "../../src/ui/tab-navigation";
 
+function tabKey(key: string) {
+  return { key, defaultPrevented: false, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
+}
+
 describe("tab navigation", () => {
+  it.each(["defaultPrevented", "altKey", "ctrlKey", "metaKey", "shiftKey"] as const)(
+    "leaves %s keyboard navigation to the caller",
+    (flag) => {
+      for (const key of ["ArrowLeft", "ArrowRight", "Home", "End"]) {
+        expect(moveHorizontalTabIndex(0, { ...tabKey(key), [flag]: true }, 3, "ltr")).toBeNull();
+      }
+    },
+  );
+
   it("uses visual arrow direction in LTR and RTL", () => {
-    expect(moveHorizontalTabIndex(0, "ArrowRight", 3, "ltr")).toBe(1);
-    expect(moveHorizontalTabIndex(0, "ArrowRight", 3, "rtl")).toBe(2);
-    expect(moveHorizontalTabIndex(1, "Home", 3, "rtl")).toBe(0);
-    expect(moveHorizontalTabIndex(1, "End", 3, "ltr")).toBe(2);
+    expect(moveHorizontalTabIndex(0, tabKey("ArrowRight"), 3, "ltr")).toBe(1);
+    expect(moveHorizontalTabIndex(0, tabKey("ArrowRight"), 3, "rtl")).toBe(2);
+    expect(moveHorizontalTabIndex(1, tabKey("Home"), 3, "rtl")).toBe(0);
+    expect(moveHorizontalTabIndex(1, tabKey("End"), 3, "ltr")).toBe(2);
   });
 
   it.each(["ltr", "rtl"] as const)(

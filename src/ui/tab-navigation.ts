@@ -2,10 +2,12 @@ import type { TextDirection } from "../shared/i18n";
 
 export function moveHorizontalTabIndex(
   currentIndex: number,
-  key: string,
+  event: Pick<KeyboardEvent, "key" | "defaultPrevented" | "altKey" | "ctrlKey" | "metaKey" | "shiftKey">,
   tabCount: number,
   direction: TextDirection,
 ): number | null {
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
+  const { key } = event;
   if (tabCount <= 0 || currentIndex < 0 || currentIndex >= tabCount) return null;
   if (key === "Home") return 0;
   if (key === "End") return tabCount - 1;
