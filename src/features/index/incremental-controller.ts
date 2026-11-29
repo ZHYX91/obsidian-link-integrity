@@ -147,6 +147,7 @@ export class IncrementalIndexController {
     const indexVersion = index.version;
     const scheduler = new WorkScheduler(this.options);
     const affectedPaths = new Set(events.directPaths);
+    const changedTargetPaths = new Set(events.changedTargetPaths);
     let nextFiles: readonly FileRecord[] | null = null;
     let fileRecordUpdates: readonly FileRecordUpdate[] = [];
 
@@ -158,15 +159,22 @@ export class IncrementalIndexController {
       const changedKeys = new Set(changedLookupKeys);
       await addPaths(affectedPaths, index.iterateSourcePathsByLookupKeys(changedLookupKeys), scheduler);
       for (const file of nextFiles) {
+        // A registry scan can see new heading/block metadata before the target's
+        // own modify event. Consume the fingerprint and its invalidation together.
+        const previous = index.getFile(file.path);
+        if (previous !== null && previous.targetFingerprint !== file.targetFingerprint) {
+          changedTargetPaths.add(file.path);
+          affectedPaths.add(file.path);
+        }
         if (file.lookupKeys.some((key) => changedKeys.has(key))) {
           affectedPaths.add(file.path);
         }
         const pause = scheduler.checkpoint();
         if (pause !== null) await pause;
       }
-    } else if (events.modifiedPaths.size > 0) {
+    } else if (events.directPaths.size > 0 && !events.allMetadataResolved) {
       const updates: FileRecordUpdate[] = [];
-      for (const path of events.modifiedPaths) {
+      for (const path of events.directPaths) {
         updates.push({ path, file: await raceWithAbort(this.port.getFileRecord(path), this.options.signal) });
         const pause = scheduler.checkpoint();
         if (pause !== null) await pause;
@@ -190,7 +198,7 @@ export class IncrementalIndexController {
     }
 
     const updatesByPath = new Map(fileRecordUpdates.map((update) => [update.path, update.file]));
-    for (const targetPath of events.changedTargetPaths) {
+    for (const targetPath of changedTargetPaths) {
       const before = index.getFile(targetPath);
       const after = updatesByPath.get(targetPath);
       const targetUnchanged = !events.namespaceChanged && events.modifiedPaths.has(targetPath) &&
@@ -347,6 +355,7 @@ function coalesceEvents(events: readonly SourceEvent[]): CoalescedEvents {
   const directPaths = new Set<string>();
   const changedTargetPaths = new Set<string>();
   const modifiedPaths = new Set<string>();
+  const resolvedPaths = new Set<string>();
   let namespaceChanged = false;
   let allMetadataResolved = false;
   for (const event of events) {
@@ -361,6 +370,7 @@ function coalesceEvents(events: readonly SourceEvent[]): CoalescedEvents {
       else {
         directPaths.add(event.path);
         changedTargetPaths.add(event.path);
+        resolvedPaths.add(event.path);
       }
     } else {
       directPaths.add(event.path);
@@ -369,6 +379,8 @@ function coalesceEvents(events: readonly SourceEvent[]): CoalescedEvents {
       else namespaceChanged = true;
     }
   }
+  // A targeted resolver notification wins over a coincident ordinary edit.
+  for (const path of resolvedPaths) modifiedPaths.delete(path);
   return {
     directPaths,
     changedTargetPaths,
