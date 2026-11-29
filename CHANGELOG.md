@@ -5,6 +5,13 @@ the repository manifest, annotated Git tags, and commit history. A tag identifie
 revision; it does not by itself prove that a GitHub Release was published, that the plugin was
 accepted into the Obsidian community directory, or that any Vault was updated.
 
+## [0.5.10] - 2026-11-30
+
+- Keep missing-heading and missing-block results current when file registration sees new target metadata before the target's own change event.
+- Use the text displayed in Reading View for current-note diagnostics. A result from an older view or text cannot move the editor selection.
+- Leave modified tab-navigation shortcuts available to Obsidian in both settings and the sidebar.
+- Explain when the first scan begins and how no-incoming files, expected isolation and missing headings are shown in all twelve guides.
+
 ## [0.5.9] - 2026-11-25
 
 - Sort complete source-folder groups by broken-link count before splitting results into pages.
@@ -301,7 +308,8 @@ accepted into the Obsidian community directory, or that any Vault was updated.
   sidebar and settings UI, multilingual documentation, automated release checks, and scale
   benchmarks.
 
-[Unreleased]: https://github.com/ZHYX91/obsidian-link-integrity/compare/0.5.9...HEAD
+[Unreleased]: https://github.com/ZHYX91/obsidian-link-integrity/compare/0.5.10...HEAD
+[0.5.10]: https://github.com/ZHYX91/obsidian-link-integrity/compare/0.5.9...0.5.10
 [0.5.9]: https://github.com/ZHYX91/obsidian-link-integrity/compare/0.5.8...0.5.9
 [0.5.8]: https://github.com/ZHYX91/obsidian-link-integrity/compare/0.5.7...0.5.8
 [0.5.7]: https://github.com/ZHYX91/obsidian-link-integrity/compare/0.5.6...0.5.7
