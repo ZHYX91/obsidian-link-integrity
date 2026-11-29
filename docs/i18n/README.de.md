@@ -30,6 +30,10 @@ Aktivieren Sie **Defekte Links im Notiztext markieren** unter **Defekte Links**,
 
 Beispiel: `A.md` verweist auf die vorhandene Datei `[[B]]`. Auch ohne eingehende Links ist `A.md` deshalb nicht isoliert. Enthält es nur `[[Missing]]` und sonst keine gültige Verbindung, gilt es als isoliert – prüfen Sie es trotzdem, statt es ungeprüft zu löschen.
 
+Verweist `[[B#Plan]]` auf eine vorhandene `B.md`, in der die Überschrift `Plan` fehlt, gelten die Dateien als verbunden. Die fehlende Überschrift erscheint gesondert bei den defekten Links.
+
+Um auch Notizen zu finden, auf die keine andere Datei verweist, aktivieren Sie in den Einstellungen den standardmäßig ausgeschalteten Filter „Dateien ohne eingehende Links“ und wählen Sie ihn in der Seitenleiste. Eine eigenständige Vorlage können Sie als „Erwartet isoliert“ kennzeichnen. Sie zählt dann nicht mehr zur Hauptsumme der isolierten Dateien. Die Datei und Hinweise auf defekte Links bleiben erhalten.
+
 ## Bildschirmfotos
 
 Defekte Links und isolierte Dateien lassen sich in einer kompakten Seitenleiste prüfen:

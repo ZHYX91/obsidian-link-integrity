@@ -30,6 +30,10 @@ Activez **Signaler les liens cassés dans le texte** dans **Liens rompus** pour 
 
 Exemple : si `A.md` contient un lien vers `[[B]]` et que `B.md` existe, `A.md` n’est pas isolé même sans lien entrant. S’il ne contient que `[[Missing]]` sans autre connexion valide, il reste isolé, mais cela ne signifie pas qu’il faut le supprimer.
 
+Si `[[B#Plan]]` pointe vers une note `B.md` qui existe mais ne contient pas le titre `Plan`, les deux fichiers sont reliés. Le titre manquant est signalé séparément dans les liens rompus.
+
+Pour repérer les notes vers lesquelles aucun autre fichier ne pointe, activez le filtre « Fichiers sans liens entrants » dans les réglages, puis sélectionnez-le dans la barre latérale. Il est désactivé par défaut. Marquez un modèle autonome comme « Isolation attendue » pour le retirer du décompte principal des fichiers isolés. Le fichier et les signalements de liens rompus sont conservés.
+
 ## Captures d’écran
 
 Consultez les liens invalides et les fichiers isolés dans une barre latérale compacte :

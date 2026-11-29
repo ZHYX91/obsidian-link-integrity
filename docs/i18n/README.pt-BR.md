@@ -30,6 +30,10 @@ Ative **Mostrar links quebrados no texto** em **Links quebrados** para ver indic
 
 Por exemplo, se `A.md` contém `[[B]]` e `B.md` existe, `A.md` não está isolado mesmo sem links de entrada. Se contém apenas `[[Missing]]` e não há outras conexões válidas, continua isolado; revise-o antes de considerar a exclusão.
 
+Se `[[B#Plan]]` aponta para uma nota `B.md` que existe, mas não contém o título `Plan`, os dois arquivos estão conectados. O título ausente aparece separadamente entre os links quebrados.
+
+Para encontrar notas para as quais nenhum outro arquivo aponta, ative o filtro “Arquivos sem links de entrada” nas configurações e selecione-o na barra lateral. Ele vem desativado. Marque um modelo independente como “Isolamento esperado” para retirá-lo da contagem principal de arquivos isolados. O arquivo e os avisos de links quebrados são mantidos.
+
 ## Capturas de tela
 
 Revise links quebrados e arquivos isolados em uma barra lateral compacta:

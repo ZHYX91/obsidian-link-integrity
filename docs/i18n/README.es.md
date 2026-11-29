@@ -30,6 +30,10 @@ Activa **Mostrar enlaces rotos en el texto** en **Enlaces rotos** para ver las m
 
 Por ejemplo, si `A.md` enlaza a `[[B]]` y existe `B.md`, `A.md` no está aislado aunque nadie lo enlace. Si solo contiene `[[Missing]]` y no tiene otras conexiones válidas, aparecerá como aislado; revísalo antes de pensar en borrarlo.
 
+Si `[[B#Plan]]` apunta a una nota `B.md` que existe pero no contiene el título `Plan`, los dos archivos están conectados. El título ausente aparece por separado entre los enlaces rotos.
+
+Para encontrar notas a las que no apunta ningún otro archivo, activa el filtro «Archivos sin enlaces entrantes» en los ajustes y selecciónalo en la barra lateral. Está desactivado por defecto. Marca una plantilla independiente como «Aislamiento esperado» para quitarla del recuento principal de archivos aislados. Se conservan el archivo y los avisos de enlaces rotos.
+
 ## Capturas de pantalla
 
 Revisa enlaces rotos y archivos aislados en una barra lateral compacta:

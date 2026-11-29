@@ -480,7 +480,7 @@ export function checkReadmeI18n(projectRoot = defaultProjectRoot) {
     if (!source.includes(connectionWarningByLocale[localeId])) {
       errors.push(`${filePath} lacks the warning that advanced rules can change connection counts`);
     }
-    if (!source.includes("[[B]]") || !source.includes("[[Missing]]")) {
+    if (["[[B]]", "[[B#Plan]]", "[[Missing]]"].some((link) => !source.includes(link))) {
       errors.push(`${filePath} must distinguish no incoming links from isolation with actual examples`);
     }
     if (!source.includes("Android") || !source.includes("iOS")) {

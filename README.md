@@ -31,9 +31,11 @@ Turn on **Show broken links in note text** in **Broken links** settings to show 
 **Isolation uses valid connections between existing Vault files:**
 
 - **Isolated:** `A.md` has no valid link to another existing file and no other file links to it. Self-links and external URLs do not count as connections.
-- **No incoming links, but not isolated:** `B.md` exists and `A.md` links to it using `[[B]]`. Nothing links back to `A.md`, yet its outgoing link still connects it to `B.md`. The optional **Files with no incoming links** filter will show cases like this; the regular Isolated files view will not.
+- **No incoming links, but not isolated:** `B.md` exists and `A.md` links to it using `[[B]]`. Nothing links back to `A.md`, yet its outgoing link still connects it to `B.md`. To see cases like this, enable **Files with no incoming links** in settings (off by default), then select that filter in the sidebar.
 - **Isolated with broken links:** `A.md` only contains `[[Missing]]`, the target does not exist, and no other file links to `A.md`. It has no *valid* connection, so it is still isolated, but the broken-link warning is a reason to **review the file instead of assuming it can be deleted**.
 - **Expected isolated:** a standalone template or archive can be marked **Expected isolated**; it stays a real file, moves out of the main isolated count, and is never deleted or repaired by the plugin.
+
+If `[[B#Plan]]` points to an existing `B.md` with no heading named `Plan`, the files are connected. The missing heading appears under broken links.
 
 ## Screenshots
 
@@ -58,7 +60,7 @@ Configure indexing, ignore rules, file types, and expected-isolation rules in Ob
 - Builds a complete index when needed and keeps it up to date as the Vault changes, without requiring a routine manual refresh.
 - Opens each reported problem at its source when precise navigation is available. All scanning, matching, and indexing stays local.
 
-Dynamic Bases query results are not treated as links. If a target file exists but a heading or block is missing, Link Integrity still considers the two files connected and reports the missing heading or block separately.
+Dynamic Bases query results are not treated as links. Missing blocks in existing files are reported in the same way as missing headings.
 
 ## Settings
 
