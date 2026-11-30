@@ -113,11 +113,14 @@ export class BodyLinkRuntime {
     const close = openBodyLinkDiagnostics(view.containerEl.ownerDocument, this.translator(), source, (hint) => {
       void (async () => {
         if (this.closed || epoch !== this.generation || !ownsReadingView()) return;
-        await view.leaf.setViewState({ type: "markdown", state: { file: path, mode: "source" } });
-        const editor = view.editor;
-        const ownsSourceView = () => view.leaf.view === view && view.file === file && file.path === path &&
-          this.app.workspace.getActiveViewOfType(MarkdownView) === view &&
-          view.getMode() === "source" && view.editor === editor;
+        const leaf = view.leaf;
+        await leaf.setViewState({ type: "markdown", state: { file: path, mode: "source" } });
+        const current = leaf.view;
+        if (!(current instanceof MarkdownView)) return;
+        const editor = current.editor;
+        const ownsSourceView = () => leaf.view === current && current.leaf === leaf && current.file === file && file.path === path &&
+          this.app.workspace.getActiveViewOfType(MarkdownView) === current &&
+          current.getMode() === "source" && current.editor === editor;
         if (this.closed || epoch !== this.generation || !ownsSourceView()) return;
         const editorText = editor.getValue();
         if (normalizedBodyText(editorText) !== normalizedBodyText(text)) return;

@@ -12,6 +12,8 @@ import { createDefaultSettings } from "../../src/shared/settings";
 import { createTranslator } from "../../src/shared/i18n";
 import type { BrokenLinkResult, IndexStatus, SidebarViewState } from "../../src/ui/sidebar";
 import type { BodyLinkRuntime } from "../../src/app/body-link-runtime";
+import type { LinkIndexCoordinator } from "../../src/features/index";
+import { WorkScheduler } from "../../src/scheduling/work-scheduler";
 import { bodySetup } from "../helpers/body-links";
 
 // Lifecycle tests inject a Vault without persistent storage.
@@ -370,7 +372,7 @@ describe("plugin index lifecycle", () => {
     plugin.onunload(); expect(document.querySelector("dialog")).toBeNull();
   });
 
-  it.each([false, true])("correcting a Canvas recovers only an incremental stale status (full rebuild failed: %s)", async (full) => {
+  it.each(["incremental", "full", "regraph"] as const)("correcting a Canvas recovers incremental staleness after a %s failure", async (operation) => {
     vi.useFakeTimers();
     const test = bodySetup();
     const canvas = createMockFile("Drawing.canvas", 1);
@@ -390,18 +392,34 @@ describe("plugin index lifecycle", () => {
       metadataEvents.emit("resolved");
       await indexing;
       expect(plugin.getIndexStatus().state).toBe("ready");
-      test.bodies.set(canvas.path, "{");
-      if (full) {
+      if (operation === "full") {
+        test.bodies.set(canvas.path, "{");
         await expect(plugin.rebuild()).rejects.toThrow("Cannot parse Canvas source");
       } else {
+        let finishRegraph: (() => void) | undefined;
+        let regraph: Promise<void> | undefined;
+        if (operation === "regraph") {
+          const gate = new Promise<void>((resolve) => { finishRegraph = resolve; });
+          vi.spyOn(WorkScheduler.prototype, "checkpoint").mockReturnValueOnce(gate);
+          const { coordinator } = plugin as unknown as { coordinator: LinkIndexCoordinator };
+          regraph = coordinator.regraph({ allows: () => false });
+          vaultEvents.emit("modify", test.files.get(test.path));
+          // The first notification now waits for the regraph. The second
+          // flush can fail in the background while that waiter is suspended.
+          await vi.advanceTimersByTimeAsync(100);
+        }
+        test.bodies.set(canvas.path, "{");
         vaultEvents.emit("modify", canvas);
         await vi.advanceTimersByTimeAsync(100);
+        finishRegraph?.();
+        await regraph;
+        await vi.advanceTimersByTimeAsync(0);
       }
       expect(plugin.getIndexStatus()).toMatchObject({ state: "stale", errorMessage: "Cannot parse Canvas source: Drawing.canvas" });
       test.bodies.set(canvas.path, '{"nodes":[]}');
       vaultEvents.emit("modify", canvas);
       await vi.advanceTimersByTimeAsync(100);
-      expect(plugin.getIndexStatus()).toMatchObject(full
+      expect(plugin.getIndexStatus()).toMatchObject(operation === "full"
         ? { state: "stale", errorMessage: "Cannot parse Canvas source: Drawing.canvas" }
         : { state: "ready", errorMessage: null });
     } finally {

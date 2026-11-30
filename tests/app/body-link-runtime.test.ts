@@ -72,6 +72,28 @@ describe("body runtime composition", () => {
     }
   });
 
+  it("accepts a replacement Markdown view in the original active leaf after switching to Source", async () => {
+    const test = bodySetup();
+    const runtime = new BodyLinkRuntime(test.app, () => test.index, async () => {}, () => test.settings, () => true, vi.fn());
+    const reading = new MarkdownView(null as never);
+    const source = new MarkdownView(null as never);
+    const file = test.files.get(test.path);
+    const editor = { getValue: () => test.text, offsetToPos: (offset: number) => ({ line: 0, ch: offset }),
+      setSelection: vi.fn(), scrollIntoView: vi.fn(), focus: vi.fn() };
+    const leaf = { view: reading, setViewState: vi.fn(async () => { leaf.view = source; }) };
+    Object.assign(reading, { file, leaf, getMode: () => "preview", getViewData: () => test.text, containerEl: document.createElement("div") });
+    Object.assign(source, { file, leaf, getMode: () => "source", editor });
+    Object.assign(test.app, { workspace: { getActiveViewOfType: () => leaf.view } });
+    try {
+      await runtime.preview(reading);
+      document.querySelector<HTMLButtonElement>(".link-integrity-body-diagnostic")!.click();
+      await vi.waitFor(() => expect(editor.setSelection).toHaveBeenCalledOnce());
+      expect(editor.focus).toHaveBeenCalledOnce();
+    } finally {
+      runtime.close();
+    }
+  });
+
   it("registers only read-only diagnostics, remains dormant, and prevents late UI after close", async () => {
     const test = bodySetup(); let release!: () => void;
     const ensure = vi.fn(() => new Promise<void>((resolve) => { release = resolve; }));
