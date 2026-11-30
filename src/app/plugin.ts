@@ -562,25 +562,36 @@ export default class LinkIntegrityPlugin extends Plugin {
     for (const event of events) this.coordinator.enqueue(event);
     if (!this.baselineAvailable) return;
     if (this.notificationPending) return;
+    const lifecycle = this.lifecycleGeneration;
     this.notificationPending = true;
     void this.coordinator.whenIdle()
       .then(() => {
+        if (!this.isCurrentLifecycle(lifecycle)) return;
         if (this.eventFlushTimer !== null || this.pendingSourceEvents.length > 0) {
           this.notificationPending = false;
           return;
         }
         this.notificationPending = false;
-        this.query.notifyResults();
+        // A ready coordinator has a valid full baseline. Only an incremental
+        // failure can have made its sidebar stale.
+        if (this.coordinator.state === "ready" && this.query.getStatus().state === "stale") {
+          this.query.setStatus({ state: "ready", current: 0, total: 0, errorMessage: null }, true);
+        } else {
+          this.query.notifyResults();
+        }
         this.bodyLinks.invalidate();
       })
       .catch((error: unknown) => {
+        if (!this.isCurrentLifecycle(lifecycle)) return;
         this.notificationPending = false;
-        this.query.setStatus({
-          state: this.coordinator.store.generation > 0 ? "stale" : "failed",
-          current: 0,
-          total: 0,
-          errorMessage: errorMessage(error),
-        });
+        if (this.coordinator.state === "ready" && this.query.getStatus().state !== "scanning") {
+          this.query.setStatus({
+            state: "stale",
+            current: 0,
+            total: 0,
+            errorMessage: errorMessage(error),
+          });
+        }
         this.reportError(error);
       });
   }

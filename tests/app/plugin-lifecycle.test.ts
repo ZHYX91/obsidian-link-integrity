@@ -370,6 +370,45 @@ describe("plugin index lifecycle", () => {
     plugin.onunload(); expect(document.querySelector("dialog")).toBeNull();
   });
 
+  it.each([false, true])("correcting a Canvas recovers only an incremental stale status (full rebuild failed: %s)", async (full) => {
+    vi.useFakeTimers();
+    const test = bodySetup();
+    const canvas = createMockFile("Drawing.canvas", 1);
+    test.files.set(canvas.path, canvas);
+    test.bodies.set(canvas.path, '{"nodes":[]}');
+    const vaultEvents = new TestEvents();
+    const metadataEvents = new TestEvents();
+    Object.assign(test.app.vault, { getFiles: () => [...test.files.values()], on: vaultEvents.on });
+    Object.assign(test.app.metadataCache, { on: metadataEvents.on, offref: metadataEvents.offref });
+    Object.assign(test.app, { workspace: { getLeavesOfType: () => [], onLayoutReady: vi.fn() } });
+    const plugin = new LinkIntegrityPlugin(test.app as never, {} as never);
+    Object.assign(plugin, { app: test.app });
+    vi.spyOn(plugin, "loadData").mockResolvedValue(test.settings);
+    try {
+      await plugin.onload();
+      const indexing = plugin.ensureIndex();
+      metadataEvents.emit("resolved");
+      await indexing;
+      expect(plugin.getIndexStatus().state).toBe("ready");
+      test.bodies.set(canvas.path, "{");
+      if (full) {
+        await expect(plugin.rebuild()).rejects.toThrow("Cannot parse Canvas source");
+      } else {
+        vaultEvents.emit("modify", canvas);
+        await vi.advanceTimersByTimeAsync(100);
+      }
+      expect(plugin.getIndexStatus()).toMatchObject({ state: "stale", errorMessage: "Cannot parse Canvas source: Drawing.canvas" });
+      test.bodies.set(canvas.path, '{"nodes":[]}');
+      vaultEvents.emit("modify", canvas);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(plugin.getIndexStatus()).toMatchObject(full
+        ? { state: "stale", errorMessage: "Cannot parse Canvas source: Drawing.canvas" }
+        : { state: "ready", errorMessage: null });
+    } finally {
+      plugin.onunload();
+    }
+  });
+
   it("revalidates all sources once when host metadata resolves after the startup fallback", async () => {
     vi.useFakeTimers();
     const source = createMockFile("Source.md", 1);

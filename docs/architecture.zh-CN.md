@@ -91,6 +91,8 @@ core 的规范化 lookup key 只用于命名空间变化后的保守重验证。
 
 `LinkIndexCoordinator` 在重建期间缓冲来源事件，在 staging 上重放并追赶当前 Vault 状态后再发布。已有 baseline 的重建失败时，剩余事件继续更新 last-known-good 并维持 stale 状态；首次 baseline 失败时则丢弃该批增量，不允许从局部事件制造索引，下一次重建重新读取完整 Vault。首次失败后、下一轮 staging 尚未开始前，插件层也不保留无界事件历史，因为新的完整 baseline 会直接读取当前 Vault 权威状态；staging 开始后的事件仍按原规则缓冲重放。同一生命周期的并发重建调用共享同一个 rebuild promise。每轮重建都有独立操作代次和取消信号；停止或重启会让旧 worker 不再领取新来源，并禁止旧 catch/finally、进度或发布触碰新生命周期。宿主读取本身不可抢占，因此取消边界是最多保留当前有限并发内已经在途的读取。
 
+已有完整索引时，增量解析或读取失败会保留失败批次的去重事件。新事件到达后才合并重试，追平后恢复增量失败前的就绪状态。全量重建失败产生的 stale 状态由下一次成功全量重建恢复。
+
 ## 增量更新
 
 与宿主无关的增量控制器接受 create、modify、delete、rename 和合成 metadata-resolved 事件；Obsidian 运行时向其提供 Vault 事件及 Metadata Cache change/delete 事件。重复运行时事件先进入 100 ms 尾随安静窗，并由 500 ms 最大等待兜底，再于快照工作前合并；快照构建使用有限并发。

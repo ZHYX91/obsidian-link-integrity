@@ -254,6 +254,46 @@ describe("incremental indexing", () => {
     expect(vault.listFilesCallCount).toBe(0);
   });
 
+  it.each([false, true])("recovers an entire failed batch when a correction arrives in flight: %s", async (inFlight) => {
+    const vault = new VirtualVault({ "Broken.canvas": [], "Note.md": [], "Target.md": [] });
+    const lastKnownGood = await buildOracle(vault);
+    const store = new AtomicLinkIndexStore(lastKnownGood);
+    const controller = new IncrementalIndexController(vault, store, { concurrency: 1 });
+    const entered = deferred<void>();
+    const release = deferred<void>();
+    const build = vault.buildSourceSnapshot;
+    let canvasAttempts = 0;
+    vault.buildSourceSnapshot = async (path) => {
+      if (path === "Broken.canvas" && ++canvasAttempts === 1) {
+        entered.resolve();
+        await release.promise;
+        throw new Error("invalid Canvas");
+      }
+      return build(path);
+    };
+    controller.start();
+    vault.setLinks("Note.md", ["Target"]);
+    controller.enqueue({ type: "modify", path: "Broken.canvas" });
+    controller.enqueue({ type: "modify", path: "Note.md" });
+    const idle = controller.whenIdle();
+    await entered.promise;
+    expect(store.current).toBe(lastKnownGood);
+    if (inFlight) controller.enqueue({ type: "modify", path: "Broken.canvas" });
+    release.resolve();
+    if (inFlight) {
+      await idle;
+    } else {
+      await expect(idle).rejects.toThrow("invalid Canvas");
+      await controller.whenIdle();
+      expect(canvasAttempts).toBe(1);
+      expect(store.current).toBe(lastKnownGood);
+      controller.enqueue({ type: "modify", path: "Broken.canvas" });
+      await controller.whenIdle();
+    }
+    expect(canvasAttempts).toBe(2);
+    expect(store.current.toCanonicalState()).toEqual((await buildOracle(vault)).toCanonicalState());
+  });
+
   it("prevalidates a reducer batch before publishing any source", async () => {
     const vault = new VirtualVault({
       "A.md": ["Target"],
