@@ -56,6 +56,7 @@ interface LayoutMeasurements {
     readonly settledClip: number;
     readonly manualClip: number;
   }[];
+  readonly statusContrast: readonly number[];
   readonly scanRecovery: readonly { readonly messageWidth: number; readonly wrapped: boolean; readonly fits: boolean }[];
   readonly folderAction: {
     readonly height: number;
@@ -118,6 +119,11 @@ describe("Obsidian host CSS layout contract", () => {
   beforeAll(async () => {
     measurements = await renderLayoutMeasurements();
   }, 30_000);
+
+  it("keeps the stale scan message readable in both default host palettes", () => {
+    expect(measurements.statusContrast).toHaveLength(2);
+    for (const ratio of measurements.statusContrast) expect(ratio).toBeGreaterThanOrEqual(4.5);
+  });
 
   it("keeps scan errors and retry readable at large text sizes in both writing directions", () => {
     expect(measurements.scanRecovery).toHaveLength(3);
@@ -826,6 +832,25 @@ ${pluginCss.replaceAll("</style", "<\\/style")}
       fits: recovery.scrollWidth <= recovery.clientWidth + 1 && retry.scrollWidth <= retry.clientWidth + 1,
     };
   });
+  const canvas = document.createElement("canvas").getContext("2d");
+  const luminance = (color) => {
+    canvas.fillStyle = color;
+    canvas.fillRect(0, 0, 1, 1);
+    const [r, g, b] = Array.from(canvas.getImageData(0, 0, 1, 1).data, byte => {
+      const channel = byte / 255;
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const statusContrast = [["#222222", "#ec7500", "#f6f6f6"], ["#dadada", "#e9973f", "#262626"]]
+    .map(([normal, warning, background]) => {
+      recovery.style.setProperty("--text-normal", normal);
+      recovery.style.setProperty("--text-warning", warning);
+      recovery.style.backgroundColor = background;
+      const fg = luminance(getComputedStyle(recovery.querySelector(".link-integrity-status")).color);
+      const bg = luminance(getComputedStyle(recovery).backgroundColor);
+      return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+    });
   recovery.remove();
   const measurements = {
     dropdownLayout: window.dropdownLayout,
@@ -860,6 +885,7 @@ ${pluginCss.replaceAll("</style", "<\\/style")}
         document.getElementById("expected-label").getBoundingClientRect().bottom,
     },
     scanRecovery,
+    statusContrast,
     folderAction: {
       height: folderAction.height,
       width: folderAction.width,
