@@ -48,6 +48,7 @@ export class IncrementalIndexController {
   private active = false;
   private lifecycleEpoch = 0;
   private queuedEvents: SourceEvent[] = [];
+  private failedBatch: { readonly events: readonly SourceEvent[]; readonly error: unknown } | null = null;
   private drainPromise: Promise<void> | null = null;
   private readonly concurrency: number;
   private readonly now: () => number;
@@ -69,7 +70,7 @@ export class IncrementalIndexController {
   }
 
   public get pendingEventCount(): number {
-    return this.queuedEvents.length + this.activeEventCount;
+    return (this.failedBatch?.events.length ?? 0) + this.queuedEvents.length + this.activeEventCount;
   }
 
   public start(): void {
@@ -83,6 +84,7 @@ export class IncrementalIndexController {
     this.active = false;
     this.lifecycleEpoch += 1;
     this.queuedEvents = [];
+    this.failedBatch = null;
     this.activeEventCount = 0;
     this.notifyPendingEventCount();
   }
@@ -98,9 +100,14 @@ export class IncrementalIndexController {
   public async whenIdle(): Promise<void> {
     while (this.drainPromise !== null || this.queuedEvents.length > 0) {
       const pending = this.drainPromise;
-      if (pending !== null) await pending;
-      else this.scheduleDrain();
+      if (pending === null) {
+        this.scheduleDrain();
+        continue;
+      }
+      await pending;
     }
+    // Parked work is quiescent, but the index has not caught up.
+    if (this.failedBatch !== null) throw this.failedBatch.error;
   }
 
   private scheduleDrain(): void {
@@ -115,17 +122,19 @@ export class IncrementalIndexController {
 
   private async drain(): Promise<void> {
     while (this.active && this.queuedEvents.length > 0) {
-      const events = this.queuedEvents;
+      const epoch = this.lifecycleEpoch;
+      const events = this.failedBatch === null ? this.queuedEvents : [...this.failedBatch.events, ...this.queuedEvents];
+      this.failedBatch = null;
       this.queuedEvents = [];
       this.activeEventCount = events.length;
       this.notifyPendingEventCount();
       const startedAt = this.now();
       try {
         const affectedSourceCount = await this.applyBatch(coalesceEvents(events));
-        if (affectedSourceCount === null && this.active && this.options.signal?.aborted !== true) {
+        if (affectedSourceCount === null && this.isCurrentEpoch(epoch)) {
           this.queuedEvents = events.concat(this.queuedEvents);
         }
-        if (affectedSourceCount !== null && this.active) {
+        if (affectedSourceCount !== null && this.isCurrentEpoch(epoch)) {
           const completedAt = this.now();
           this.safelyNotify(() => this.options.onBatchComplete?.(Object.freeze({
             completedAt,
@@ -134,6 +143,15 @@ export class IncrementalIndexController {
             affectedSourceCount,
           })));
         }
+      } catch (error) {
+        // Retain the whole atomic batch. Only a newly queued event retries it.
+        if (this.isCurrentEpoch(epoch)) {
+          // Coalescing is order-independent. Repeated edits of one path must
+          // not grow the retained batch while a source remains invalid.
+          const unique = new Map(events.map((event) => [JSON.stringify(event), event]));
+          this.failedBatch = { events: [...unique.values()], error };
+        }
+        return;
       } finally {
         this.activeEventCount = 0;
         this.notifyPendingEventCount();

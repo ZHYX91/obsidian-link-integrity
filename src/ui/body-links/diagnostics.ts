@@ -12,7 +12,7 @@ export function bodyReasonKey(reason: BrokenReason): "sidebar.broken.reason.miss
 
 /** Read-only, paged diagnostic entry for touch and uncertain reading mappings. */
 export function openBodyLinkDiagnostics(document: Document, translator: Translator, source: BodyDiagnosticSource,
-  navigate: (hint: BodyDiagnosticItem) => void, onClose: () => void): () => void {
+  navigate: (hint: BodyDiagnosticItem) => void, onClose: () => void, canRestoreFocus: () => boolean = () => true): () => void {
   const dialog = document.createElement("dialog"); dialog.className = "link-integrity-body-diagnostics";
   dialog.lang = translator.locale;
   dialog.dir = translator.direction;
@@ -20,7 +20,7 @@ export function openBodyLinkDiagnostics(document: Document, translator: Translat
   const previous = document.activeElement; let page = 0; let closed = false;
   const close = (): void => {
     if (closed) return; closed = true; dialog.remove(); onClose();
-    if (previous instanceof document.defaultView!.HTMLElement && previous.isConnected) previous.focus();
+    if (canRestoreFocus() && previous instanceof document.defaultView!.HTMLElement && previous.isConnected) previous.focus();
   };
   const render = (focusPage = false): void => {
     dialog.replaceChildren();

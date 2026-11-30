@@ -103,6 +103,7 @@ export class BodyLinkRuntime {
     if (view.getMode() !== "preview") return;
     const text = view.getViewData();
     const ownsReadingView = () => view.leaf.view === view && view.file === file && file.path === path &&
+      this.app.workspace.getActiveViewOfType(MarkdownView) === view &&
       view.getMode() === "preview" && view.getViewData() === text;
     await this.ensureIndex();
     if (this.closed || !ownsReadingView()) return;
@@ -112,19 +113,25 @@ export class BodyLinkRuntime {
     const close = openBodyLinkDiagnostics(view.containerEl.ownerDocument, this.translator(), source, (hint) => {
       void (async () => {
         if (this.closed || epoch !== this.generation || !ownsReadingView()) return;
-        await view.leaf.setViewState({ type: "markdown", state: { file: path, mode: "source" } });
-        const current = view.leaf.view;
-        if (this.closed || epoch !== this.generation || !(current instanceof MarkdownView) || current.getMode() !== "source" || current.file !== file || file.path !== path ||
-          normalizedBodyText(current.editor.getValue()) !== normalizedBodyText(text)) return;
-        const editorText = current.editor.getValue();
+        const leaf = view.leaf;
+        await leaf.setViewState({ type: "markdown", state: { file: path, mode: "source" } });
+        const current = leaf.view;
+        if (!(current instanceof MarkdownView)) return;
+        const editor = current.editor;
+        const ownsSourceView = () => leaf.view === current && current.leaf === leaf && current.file === file && file.path === path &&
+          this.app.workspace.getActiveViewOfType(MarkdownView) === current &&
+          current.getMode() === "source" && current.editor === editor;
+        if (this.closed || epoch !== this.generation || !ownsSourceView()) return;
+        const editorText = editor.getValue();
+        if (normalizedBodyText(editorText) !== normalizedBodyText(text)) return;
         const projected = await this.service.source(path, editorText);
-        if (this.closed || epoch !== this.generation || view.leaf.view !== current || current.getMode() !== "source" || current.file !== file || file.path !== path ||
-          current.editor.getValue() !== editorText || projected.snapshot !== source.snapshot) return;
+        if (this.closed || epoch !== this.generation || !ownsSourceView() ||
+          editor.getValue() !== editorText || projected.snapshot !== source.snapshot) return;
         // Both projections prove the same indexed occurrence against their own buffer.
         const exact = projected.hints.find((entry) => entry.occurrence === hint.occurrence);
-        if (exact !== undefined) selectBodyHint(current.editor, exact);
+        if (exact !== undefined) selectBodyHint(editor, exact);
       })().catch(this.report);
-    }, () => { this.dialogs.delete(close); });
+    }, () => { this.dialogs.delete(close); }, ownsReadingView);
     this.dialogs.add(close);
   }
   public async current(editor: Editor, info: MarkdownFileInfo): Promise<void> {
@@ -133,7 +140,8 @@ export class BodyLinkRuntime {
     const file = info.file;
     const path = file.path; const text = editor.getValue();
     const ownsEditor = () => info.file === file && file.path === path &&
-      (!(info instanceof MarkdownView) || (info.leaf.view === info && info.getMode() === "source" && info.editor === editor));
+      (!(info instanceof MarkdownView) || (info.leaf.view === info && this.app.workspace.getActiveViewOfType(MarkdownView) === info &&
+        info.getMode() === "source" && info.editor === editor));
     await this.ensureIndex();
     // The rebuild itself can invalidate; take a fresh epoch after ensuring a baseline.
     if (this.closed || !ownsEditor() || editor.getValue() !== text) return;
@@ -144,7 +152,7 @@ export class BodyLinkRuntime {
     const close = openBodyLinkDiagnostics(document, this.translator(), source, (hint) => {
       if (this.closed || epoch !== this.generation || !ownsEditor() || editor.getValue() !== text) return;
       selectBodyHint(editor, hint);
-    }, () => { this.dialogs.delete(close); });
+    }, () => { this.dialogs.delete(close); }, ownsEditor);
     this.dialogs.add(close);
   }
 }

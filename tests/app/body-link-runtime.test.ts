@@ -6,6 +6,94 @@ import { BodyLinkRuntime } from "../../src/app/body-link-runtime";
 import { bodySetup } from "../helpers/body-links";
 
 describe("body runtime composition", () => {
+  it.each(["preview", "source"] as const)("does not show a delayed %s diagnostic after another leaf becomes active", async (mode) => {
+    const test = bodySetup();
+    let ready!: () => void;
+    const runtime = new BodyLinkRuntime(test.app, () => test.index,
+      () => new Promise<void>((resolve) => { ready = resolve; }), () => test.settings, () => true, vi.fn());
+    const view = new MarkdownView(null as never);
+    const other = new MarkdownView(null as never);
+    let active = view;
+    const editor = { getValue: () => test.text };
+    Object.assign(view, { file: test.files.get(test.path), getMode: () => mode, getViewData: () => test.text,
+      leaf: { view }, editor, containerEl: document.createElement("div") });
+    Object.assign(test.app, { workspace: { getActiveViewOfType: () => active } });
+    try {
+      const opening = mode === "preview" ? runtime.preview(view) : runtime.current(view.editor, view);
+      active = other;
+      ready();
+      await opening;
+      expect(view.leaf.view).toBe(view);
+      expect(document.querySelector("dialog")).toBeNull();
+    } finally {
+      runtime.close();
+    }
+  });
+
+  it.each(["before jump", "during mode switch"])("does not focus the original editor after a tab switch %s", async (stage) => {
+    const test = bodySetup();
+    const runtime = new BodyLinkRuntime(test.app, () => test.index, async () => {}, () => test.settings, () => true, vi.fn());
+    const view = new MarkdownView(null as never);
+    const other = new MarkdownView(null as never);
+    let active = view;
+    let mode = "preview";
+    let finishSwitch!: () => void;
+    const setViewState = vi.fn(() => new Promise<void>((resolve) => {
+      finishSwitch = () => { mode = "source"; resolve(); };
+    }));
+    const editor = { getValue: () => test.text, offsetToPos: () => ({ line: 0, ch: 0 }),
+      setSelection: vi.fn(), scrollIntoView: vi.fn(), focus: vi.fn() };
+    Object.assign(view, { file: test.files.get(test.path), getMode: () => mode, getViewData: () => test.text,
+      leaf: { view, setViewState }, editor, containerEl: document.createElement("div") });
+    Object.assign(test.app, { workspace: { getActiveViewOfType: () => active } });
+    const previous = document.createElement("input");
+    document.body.append(previous);
+    previous.focus();
+    const restoreFocus = vi.spyOn(previous, "focus");
+    try {
+      await runtime.preview(view);
+      const row = document.querySelector<HTMLButtonElement>(".link-integrity-body-diagnostic")!;
+      if (stage === "before jump") active = other;
+      row.click();
+      if (stage === "before jump") {
+        expect(setViewState).not.toHaveBeenCalled();
+        expect(restoreFocus).not.toHaveBeenCalled();
+      } else {
+        expect(setViewState).toHaveBeenCalledOnce();
+        active = other;
+        finishSwitch();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+      expect(editor.setSelection).not.toHaveBeenCalled();
+      expect(editor.focus).not.toHaveBeenCalled();
+    } finally {
+      runtime.close();
+      previous.remove();
+    }
+  });
+
+  it("accepts a replacement Markdown view in the original active leaf after switching to Source", async () => {
+    const test = bodySetup();
+    const runtime = new BodyLinkRuntime(test.app, () => test.index, async () => {}, () => test.settings, () => true, vi.fn());
+    const reading = new MarkdownView(null as never);
+    const source = new MarkdownView(null as never);
+    const file = test.files.get(test.path);
+    const editor = { getValue: () => test.text, offsetToPos: (offset: number) => ({ line: 0, ch: offset }),
+      setSelection: vi.fn(), scrollIntoView: vi.fn(), focus: vi.fn() };
+    const leaf = { view: reading, setViewState: vi.fn(async () => { leaf.view = source; }) };
+    Object.assign(reading, { file, leaf, getMode: () => "preview", getViewData: () => test.text, containerEl: document.createElement("div") });
+    Object.assign(source, { file, leaf, getMode: () => "source", editor });
+    Object.assign(test.app, { workspace: { getActiveViewOfType: () => leaf.view } });
+    try {
+      await runtime.preview(reading);
+      document.querySelector<HTMLButtonElement>(".link-integrity-body-diagnostic")!.click();
+      await vi.waitFor(() => expect(editor.setSelection).toHaveBeenCalledOnce());
+      expect(editor.focus).toHaveBeenCalledOnce();
+    } finally {
+      runtime.close();
+    }
+  });
+
   it("registers only read-only diagnostics, remains dormant, and prevents late UI after close", async () => {
     const test = bodySetup(); let release!: () => void;
     const ensure = vi.fn(() => new Promise<void>((resolve) => { release = resolve; }));
@@ -94,6 +182,7 @@ describe("body runtime composition", () => {
     const view = new MarkdownView(null as never);
     const leaf = { view };
     Object.assign(view, { file: test.files.get(test.path), getMode: () => "source", editor, leaf, containerEl: document.createElement("div") });
+    Object.assign(test.app, { workspace: { getActiveViewOfType: () => view } });
     try {
       await runtime.current(editor, view);
       const row = document.querySelector<HTMLButtonElement>(".link-integrity-body-diagnostic")!;
@@ -112,6 +201,7 @@ describe("body runtime composition", () => {
     const view = new MarkdownView(null as never);
     const leaf = { view, setViewState: vi.fn(async () => {}) };
     Object.assign(view, { file: test.files.get(test.path), getMode: () => "preview", getViewData: () => test.text, leaf, containerEl: document.createElement("div") });
+    Object.assign(test.app, { workspace: { getActiveViewOfType: () => view } });
     const replacement = new MarkdownView(null as never);
     try {
       const opening = runtime.preview(view);
@@ -152,6 +242,7 @@ describe("body runtime composition", () => {
     const view = new MarkdownView(null as never);
     Object.assign(view, { file: test.files.get(test.path), getMode: () => "preview", getViewData: () => "No broken link here",
       containerEl: document.createElement("div"), leaf: { view } });
+    Object.assign(test.app, { workspace: { getActiveViewOfType: () => view } });
     try {
       await runtime.preview(view);
       expect(document.querySelector("dialog")).not.toBeNull();
@@ -166,6 +257,7 @@ describe("body runtime composition", () => {
     let mode = "preview"; let text = test.text;
     Object.assign(view, { file: test.files.get(test.path), getMode: () => mode, getViewData: () => text,
       containerEl: document.createElement("div"), leaf: { view } });
+    Object.assign(test.app, { workspace: { getActiveViewOfType: () => view } });
     try {
       const opening = runtime.preview(view);
       if (kind === "mode") mode = "source"; else text = "changed";
@@ -180,6 +272,7 @@ describe("body runtime composition", () => {
     const leaf = { view, setViewState: vi.fn(async () => {}) };
     Object.assign(view, { file: test.files.get(test.path), editor, leaf, getMode: () => mode, getViewData: () => text,
       containerEl: document.createElement("div") });
+    Object.assign(test.app, { workspace: { getActiveViewOfType: () => view } });
     try {
       if (mode === "source") await runtime.current(view.editor, view); else await runtime.preview(view);
       const row = document.querySelector<HTMLButtonElement>(".link-integrity-body-diagnostic")!;

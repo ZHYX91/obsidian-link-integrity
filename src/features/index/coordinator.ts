@@ -182,13 +182,16 @@ export class LinkIndexCoordinator {
     this.rebuilding = true;
     this.stateValue = "rebuilding";
     this.errorValue = null;
+    let published = false;
+    const replayedEvents: SourceEvent[] = [];
     try {
-      await this.incremental.whenIdle();
+      // A full read can recover from parked incremental work. Keep the old
+      // controller until publication so a failed rebuild preserves that work.
+      await this.incremental.whenIdle().catch(() => undefined);
       // Once rebuilding is true, any in-flight policy staging is unable to
       // publish. The full rebuild starts from the latest desired policy and
       // synchronizes it again immediately before publication, so waiting for
       // that obsolete staging here would only create a dependency cycle.
-      this.incremental.stop();
       this.assertCurrentLifecycle(epoch);
       let staging = await this.rebuildController.buildStaging(
         this.graphContributionPolicy,
@@ -198,12 +201,13 @@ export class LinkIndexCoordinator {
       // Both operations can yield to new events or policy edits. Publish only
       // when both inputs still match staging at the synchronous commit point.
       while (this.bufferedEvents.length > 0 || staging.graphContributionPolicy !== this.graphContributionPolicy) {
-        if (this.bufferedEvents.length > 0) staging = await this.replayBufferedEvents(staging, signal);
+        if (this.bufferedEvents.length > 0) staging = await this.replayBufferedEvents(staging, signal, replayedEvents);
         this.assertCurrentLifecycle(epoch);
         staging = await this.synchronizeStagingPolicy(staging, epoch, signal);
         this.assertCurrentLifecycle(epoch);
       }
       const result = this.rebuildController.publish(staging);
+      published = true;
       this.stateValue = "ready";
       const completedAt = this.now();
       const statistics = result.index.getStatistics();
@@ -234,8 +238,10 @@ export class LinkIndexCoordinator {
         const remaining = this.bufferedEvents;
         this.bufferedEvents = [];
         this.rebuilding = false;
-        this.incremental.stop();
-        this.incremental = this.createIncrementalController();
+        if (published) {
+          this.incremental.stop();
+          this.incremental = this.createIncrementalController();
+        }
         if (this.active) {
           this.incremental.start();
           // A failed first baseline has no trustworthy graph onto which events
@@ -243,6 +249,9 @@ export class LinkIndexCoordinator {
           // With a published baseline, remaining events still update the
           // last-known-good index while its status remains stale.
           if (this.store.generation > 0 || this.stateValue !== "failed") {
+            if (!published) {
+              for (const event of replayedEvents) this.incremental.enqueue(event);
+            }
             for (const event of remaining) this.incremental.enqueue(event);
           }
           if (this.store.current.graphContributionPolicy !== this.graphContributionPolicy) {
@@ -380,6 +389,7 @@ export class LinkIndexCoordinator {
   private async replayBufferedEvents(
     staging: LinkIndex,
     signal: AbortSignal,
+    replayedEvents: SourceEvent[],
   ): Promise<LinkIndex> {
     const stagingStore = new AtomicLinkIndexStore(staging);
     const replay = new IncrementalIndexController(
@@ -398,7 +408,10 @@ export class LinkIndexCoordinator {
       while (this.bufferedEvents.length > 0) {
         const events = this.bufferedEvents;
         this.bufferedEvents = [];
-        for (const event of events) replay.enqueue(event);
+        for (const event of events) {
+          replayedEvents.push(event);
+          replay.enqueue(event);
+        }
         await replay.whenIdle();
       }
       return stagingStore.current;

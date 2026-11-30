@@ -9,6 +9,8 @@ accepted into the Obsidian community directory, or that any Vault was updated.
 
 - Keep missing-heading and missing-block results current when file registration sees new target metadata before the target's own change event.
 - Use the text displayed in Reading View for current-note diagnostics. A result from an older view or text cannot move the editor selection.
+- Keep pending edits when a file prevents an incremental index update. Correcting the file retries the batch and restores current diagnostics.
+- Keep current-note diagnostics in the active Markdown tab when you switch tabs during a scan or a jump.
 - Leave modified tab-navigation shortcuts available to Obsidian in both settings and the sidebar.
 - Explain when the first scan begins and how no-incoming files, expected isolation and missing headings are shown in all twelve guides.
 

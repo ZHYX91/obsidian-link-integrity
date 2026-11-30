@@ -254,6 +254,46 @@ describe("incremental indexing", () => {
     expect(vault.listFilesCallCount).toBe(0);
   });
 
+  it.each([false, true])("recovers an entire failed batch when a correction arrives in flight: %s", async (inFlight) => {
+    const vault = new VirtualVault({ "Broken.canvas": [], "Note.md": [], "Target.md": [] });
+    const lastKnownGood = await buildOracle(vault);
+    const store = new AtomicLinkIndexStore(lastKnownGood);
+    const controller = new IncrementalIndexController(vault, store, { concurrency: 1 });
+    const entered = deferred<void>();
+    const release = deferred<void>();
+    const build = vault.buildSourceSnapshot;
+    let canvasAttempts = 0;
+    vault.buildSourceSnapshot = async (path) => {
+      if (path === "Broken.canvas" && ++canvasAttempts === 1) {
+        entered.resolve();
+        await release.promise;
+        throw new Error("invalid Canvas");
+      }
+      return build(path);
+    };
+    controller.start();
+    vault.setLinks("Note.md", ["Target"]);
+    controller.enqueue({ type: "modify", path: "Broken.canvas" });
+    controller.enqueue({ type: "modify", path: "Note.md" });
+    const idle = controller.whenIdle();
+    await entered.promise;
+    expect(store.current).toBe(lastKnownGood);
+    if (inFlight) controller.enqueue({ type: "modify", path: "Broken.canvas" });
+    release.resolve();
+    if (inFlight) {
+      await idle;
+    } else {
+      await expect(idle).rejects.toThrow("invalid Canvas");
+      await expect(controller.whenIdle()).rejects.toThrow("invalid Canvas");
+      expect(canvasAttempts).toBe(1);
+      expect(store.current).toBe(lastKnownGood);
+      controller.enqueue({ type: "modify", path: "Broken.canvas" });
+      await controller.whenIdle();
+    }
+    expect(canvasAttempts).toBe(2);
+    expect(store.current.toCanonicalState()).toEqual((await buildOracle(vault)).toCanonicalState());
+  });
+
   it("prevalidates a reducer batch before publishing any source", async () => {
     const vault = new VirtualVault({
       "A.md": ["Target"],
@@ -499,6 +539,45 @@ describe("index coordinator", () => {
     );
   });
 
+  it("observes an incremental failure after waiting on an unrelated regraph", async () => {
+    const vault = new VirtualVault({ "Source.md": ["Target"], "Target.md": [], "Broken.canvas": [] });
+    const held = deferred<void>();
+    const release = deferred<void>();
+    let pause = false;
+    const coordinator = new LinkIndexCoordinator(vault, new LinkIndex(), {}, {
+      yieldEvery: 1,
+      yieldControl: async () => {
+        if (!pause) return;
+        pause = false;
+        held.resolve();
+        await release.promise;
+      },
+    });
+    coordinator.start();
+    await coordinator.rebuild();
+    const build = vault.buildSourceSnapshot;
+    let attempts = 0;
+    vault.buildSourceSnapshot = async (path) => {
+      if (path === "Broken.canvas" && ++attempts === 1) throw new Error("invalid Canvas");
+      return build(path);
+    };
+    pause = true;
+    const regraphing = coordinator.regraph({ allows: () => false });
+    await held.promise;
+    const idle = coordinator.whenIdle();
+    await Promise.resolve();
+    coordinator.enqueue({ type: "modify", path: "Broken.canvas" });
+    await expect(coordinator.whenIdle()).rejects.toThrow("invalid Canvas");
+    expect(coordinator.diagnostics.pendingEventCount).toBe(1);
+    release.resolve();
+    await regraphing;
+    await expect(idle).rejects.toThrow("invalid Canvas");
+    expect(attempts).toBe(1);
+    coordinator.enqueue({ type: "modify", path: "Broken.canvas" });
+    await coordinator.whenIdle();
+    expect(coordinator.diagnostics.pendingEventCount).toBe(0);
+  });
+
   it.each(["policy", "modify", "rename", "restart", "rebuild"] as const)(
     "settles staged regraph during %s without losing updates", async (change) => {
       const vault = new VirtualVault({ "Source.md": ["Target"], "Target.md": [], "Other.md": [] });
@@ -555,8 +634,11 @@ describe("index coordinator", () => {
     coordinator.stop();
   });
 
-  it("recovers its lifecycle when draining pre-rebuild incremental work fails", async () => {
-    const vault = new VirtualVault({ "A.md": [] });
+  it("still builds a full baseline after a transient pre-rebuild incremental failure", async () => {
+    const vault = new VirtualVault({ "A.md": [], "Target.md": [] });
+    const coordinator = new LinkIndexCoordinator(vault);
+    coordinator.start();
+    await coordinator.rebuild();
     const baseBuild = vault.buildSourceSnapshot;
     let failNext = true;
     vault.buildSourceSnapshot = async (path) => {
@@ -566,19 +648,83 @@ describe("index coordinator", () => {
       }
       return baseBuild(path);
     };
-    const coordinator = new LinkIndexCoordinator(vault, await buildOracle({
-      listFiles: vault.listFiles,
-      getFileRecord: vault.getFileRecord,
-      buildSourceSnapshot: baseBuild,
-    }));
-    coordinator.start();
+    vault.setLinks("A.md", ["Target"]);
     coordinator.enqueue({ type: "modify", path: "A.md" });
-    await expect(coordinator.rebuild()).rejects.toThrow("incremental failed");
-    expect(coordinator.state).toBe("failed");
-
-    coordinator.enqueue({ type: "modify", path: "A.md" });
+    await coordinator.rebuild();
     await coordinator.whenIdle();
-    expect(coordinator.index.getSourceSnapshot("A.md")).not.toBeNull();
+    expect(coordinator.state).toBe("ready");
+    expect(coordinator.index.toCanonicalState()).toEqual((await buildOracle(vault)).toCanonicalState());
+  });
+
+  it("preserves mixed pending changes if a full rebuild also fails", async () => {
+    const vault = new VirtualVault({ "Broken.canvas": [], "Note.md": [], "Other.md": [], "Target.md": [] });
+    const coordinator = new LinkIndexCoordinator(vault);
+    coordinator.start();
+    await coordinator.rebuild();
+    const baseBuild = vault.buildSourceSnapshot;
+    const entered = deferred<void>();
+    const release = deferred<void>();
+    let broken = true;
+    vault.buildSourceSnapshot = async (path) => {
+      if (path === "Broken.canvas" && broken) {
+        entered.resolve();
+        await release.promise;
+        throw new Error("invalid Canvas");
+      }
+      return baseBuild(path);
+    };
+    vault.setLinks("Note.md", ["Target"]);
+    coordinator.enqueue({ type: "modify", path: "Broken.canvas" });
+    coordinator.enqueue({ type: "modify", path: "Note.md" });
+    await entered.promise;
+    const rebuilding = coordinator.rebuild();
+    vault.setLinks("Other.md", ["Target"]);
+    coordinator.enqueue({ type: "modify", path: "Other.md" });
+    release.resolve();
+    await expect(rebuilding).rejects.toThrow("invalid Canvas");
+    await expect(coordinator.whenIdle()).rejects.toThrow("invalid Canvas");
+    expect(coordinator.state).toBe("stale");
+    broken = false;
+    coordinator.enqueue({ type: "modify", path: "Broken.canvas" });
+    await coordinator.whenIdle();
+    expect(coordinator.index.toCanonicalState()).toEqual((await buildOracle(vault)).toCanonicalState());
+    expect(coordinator.state).toBe("stale");
+  });
+
+  it("retains events first seen in a replay that prevents full publication", async () => {
+    const vault = new VirtualVault({ "Note.md": [], "Target.md": [] });
+    const coordinator = new LinkIndexCoordinator(vault);
+    coordinator.start();
+    await coordinator.rebuild();
+    const build = vault.buildSourceSnapshot;
+    const entered = deferred<void>();
+    const release = deferred<void>();
+    let captureOldNote = true;
+    let broken = true;
+    vault.buildSourceSnapshot = async (path) => {
+      if (path === "Broken.canvas" && broken) throw new Error("invalid Canvas");
+      const snapshot = await build(path);
+      if (path === "Note.md" && captureOldNote) {
+        captureOldNote = false;
+        entered.resolve();
+        await release.promise;
+      }
+      return snapshot;
+    };
+    const rebuild = coordinator.rebuild();
+    await entered.promise;
+    vault.create("Broken.canvas", []);
+    vault.setLinks("Note.md", ["Target"]);
+    coordinator.enqueue({ type: "create", path: "Broken.canvas" });
+    coordinator.enqueue({ type: "modify", path: "Note.md" });
+    release.resolve();
+    await expect(rebuild).rejects.toThrow("invalid Canvas");
+    await expect(coordinator.whenIdle()).rejects.toThrow("invalid Canvas");
+    broken = false;
+    coordinator.enqueue({ type: "modify", path: "Broken.canvas" });
+    await coordinator.whenIdle();
+    expect(coordinator.index.toCanonicalState()).toEqual((await buildOracle(vault)).toCanonicalState());
+    expect(coordinator.state).toBe("stale");
   });
 
   it("does not publish an obsolete rebuild after lifecycle stop", async () => {
