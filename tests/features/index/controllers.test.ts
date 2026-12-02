@@ -727,6 +727,49 @@ describe("index coordinator", () => {
     expect(coordinator.state).toBe("stale");
   });
 
+  it.each(["file-record", "source-snapshot"] as const)("cancels a rebuild waiting for an incremental %s read and restarts without waiting for that read", async (stage) => {
+    const vault = new VirtualVault({ "A.md": [], "B.md": [] });
+    const coordinator = new LinkIndexCoordinator(vault);
+    coordinator.start();
+    await coordinator.rebuild();
+    const initial = coordinator.index.toCanonicalState();
+    const entered = deferred<void>();
+    const release = deferred<void>();
+    const record = vault.getFileRecord;
+    const build = vault.buildSourceSnapshot;
+    let held = false;
+    const holdOnce = async (): Promise<void> => {
+      if (held) return;
+      held = true;
+      entered.resolve();
+      await release.promise;
+    };
+    if (stage === "file-record") vault.getFileRecord = async (path) => { await holdOnce(); return record(path); };
+    else vault.buildSourceSnapshot = async (path) => { await holdOnce(); return build(path); };
+    try {
+      vault.setLinks("A.md", ["B"]);
+      coordinator.enqueue({ type: "modify", path: "A.md" });
+      await entered.promise;
+      const rebuilding = coordinator.rebuild();
+      const outcome = rebuilding.then(() => "published", (error: unknown) => error);
+      coordinator.stop();
+      const stopped = await Promise.race([
+        outcome,
+        new Promise<"still-waiting">((resolve) => setImmediate(() => resolve("still-waiting"))),
+      ]);
+      expect(stopped).toBeInstanceOf(Error);
+      expect(coordinator.index.toCanonicalState()).toEqual(initial);
+
+      coordinator.start();
+      await coordinator.rebuild();
+      expect(coordinator.index.toCanonicalState()).toEqual((await buildOracle(vault)).toCanonicalState());
+      expect(coordinator.state).toBe("ready");
+    } finally {
+      release.resolve();
+      coordinator.stop();
+    }
+  });
+
   it("does not publish an obsolete rebuild after lifecycle stop", async () => {
     const vault = new VirtualVault(Object.fromEntries(
       Array.from({ length: 8 }, (_, index) => [`Note-${index}.md`, []]),
