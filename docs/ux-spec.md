@@ -144,7 +144,7 @@ Settings use a serialized, coalescing save queue. The ordinary saved state does 
 - A future-schema `data.json` is write-protected so an older plugin cannot overwrite a newer format.
 - Rule Undo applies only while the stored rule still matches that action’s applied receipt; later edits expire the old Undo. Expected-file Undo follows a legitimate rename of the original TFile and refuses changed identity or current marking state. Undo changes only the corresponding settings entry and never implies that Vault content changed.
 
-Scan errors and settings-save errors are separate states and are presented independently. Error text offers a next step instead of exposing only an internal stack.
+Scan errors and settings-save errors are separate states and are presented independently. Error text offers a next step instead of exposing only an internal stack. Disabling the plugin cancels pending incremental reads and scans, including a full scan waiting for earlier incremental work. Re-enabling does not wait for obsolete reads or publish their results. Cancellation also works in supported mobile WebViews without `AbortSignal.any`; replay completion and cancellation release the caller’s abort listener.
 
 ## 7. Accessibility and mobile
 
