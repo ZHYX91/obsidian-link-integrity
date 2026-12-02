@@ -7,6 +7,7 @@ import {
   type BodyEditorOptions,
 } from "../../src/adapters/obsidian/body-link-editor";
 import { canonicalBodyDestination } from "../../src/adapters/obsidian/body-link-port";
+import { ObsidianLinkIndexPort } from "../../src/adapters/obsidian/link-index-port";
 import { mapBodyReadingHints } from "../../src/adapters/obsidian/body-link-reading";
 import type { BodyLinkSource } from "../../src/features/body-links/body-link-service";
 import { bodySetup } from "../helpers/body-links";
@@ -71,6 +72,7 @@ describe("literal percent body destinations", () => {
   it.each([
     ["Missing%20file.md", "Missing file.md", "Missing file"],
     ["Encoded%25%20Missing.md", "Encoded% Missing.md", "Encoded% Missing"],
+    ["literal%2520.md", "literal%20.md", "literal%20"],
     ["%E4%B8%AD%E6%96%87.md", "中文.md", "中文"],
   ])("confirms encoded Markdown %s against the host's decoded destination", async (encoded, linkpath, key) => {
     const test = bodySetup(`[Label](${encoded})`);
@@ -100,13 +102,15 @@ describe("literal percent body destinations", () => {
     ["%E4%B8%AD%E6%96%87", "中文", ""],
     [" Ordinary#Heading", "Ordinary", "#Heading"],
   ])("canonicalizes %s without losing a literal destination", (input, path, subpath) => {
-    expect(canonicalBodyDestination(input)).toBe(JSON.stringify([path, subpath]));
+    expect(canonicalBodyDestination(input, true)).toBe(JSON.stringify([path, subpath]));
   });
 
   it.each([
     ["[[100% Missing|Label]]", "missing-file"],
     ["[[Missing%ZZ|Label]]", "missing-file"],
     ["[[Missing%2|Label]]", "missing-file"],
+    ["[[Literal%20|Label]]", "missing-file"],
+    ["[Label](literal%2520.md)", "missing-file"],
     ["[[Target#100%|Label]]", "missing-heading"],
     ["[Label](100%25%20Missing.md)", "missing-file"],
   ])("keeps confirmed diagnostics for %s", async (text, reason) => {
@@ -118,6 +122,35 @@ describe("literal percent body destinations", () => {
     expect(source.hints[0]?.diagnostic.reason).toBe(reason);
     expect(source.hints[0]?.occurrence.raw).toBe(text);
     expect(test.bodies.get(test.path)).toBe(text);
+  });
+
+  it("distinguishes native Reading anchors for a literal escape and a space", async () => {
+    const first = "[First](literal%2520.md)";
+    const second = "[Second](literal%20.md)";
+    const test = bodySetup(first + " " + second);
+    const cachedLink = (original: string, link: string, start: number) => ({ original, link, position: {
+      start: { line: 0, col: start, offset: start },
+      end: { line: 0, col: start + original.length, offset: start + original.length },
+    } });
+    test.caches.set(test.path, { links: [cachedLink(first, "literal%20.md", 0), cachedLink(second, "literal .md", first.length + 1)] });
+    test.app.metadataCache.unresolvedLinks[test.path] = { "literal%20": 1, "literal ": 1 };
+    const port = new ObsidianLinkIndexPort(test.app.vault, test.app.metadataCache);
+    const snapshot = (await port.buildSourceSnapshot(test.path))!;
+    test.index.replaceSourceSnapshot(test.path, snapshot);
+    expect(snapshot.occurrences.map((occurrence) => occurrence.linkpath)).toEqual(["literal%20.md", "literal .md"]);
+    const source = await test.service.source(test.path, test.text);
+    expect(source.hints.map((hint) => hint.occurrence.linkpath)).toEqual(["literal%20.md", "literal .md"]);
+    const section = document.createElement("p");
+    const literal = document.createElement("a");
+    literal.className = "internal-link"; literal.dataset.href = "literal%20.md"; literal.setAttribute("href", "literal%2520.md"); literal.textContent = "First";
+    const space = document.createElement("a");
+    space.className = "internal-link"; space.dataset.href = "literal .md"; space.setAttribute("href", "literal%20.md"); space.textContent = "Second";
+    section.append(literal, space);
+    const hints = mapBodyReadingHints(section, source, 0, 0);
+    expect(hints.get(literal)?.occurrence.linkpath).toBe("literal%20.md");
+    expect(hints.get(space)?.occurrence.linkpath).toBe("literal .md");
+    space.dataset.href = "literal%20.md";
+    expect(mapBodyReadingHints(section, source, 0, 0).size).toBe(0);
   });
 
   it("matches an encoded native anchor to the literal-percent source", async () => {
