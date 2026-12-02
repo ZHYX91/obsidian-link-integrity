@@ -49,6 +49,7 @@ export class IncrementalIndexController {
   private lifecycleEpoch = 0;
   private lifecycleController: AbortController | null = null;
   private lifecycleSignal: AbortSignal | undefined;
+  private detachCallerAbort: (() => void) | null = null;
   private queuedEvents: SourceEvent[] = [];
   private failedBatch: { readonly events: readonly SourceEvent[]; readonly error: unknown } | null = null;
   private drainPromise: Promise<void> | null = null;
@@ -79,15 +80,31 @@ export class IncrementalIndexController {
     if (this.active) return;
     this.active = true;
     this.lifecycleEpoch += 1;
-    this.lifecycleController = new AbortController();
-    this.lifecycleSignal = this.options.signal === undefined ? this.lifecycleController.signal
-      : AbortSignal.any([this.lifecycleController.signal, this.options.signal]);
+    const controller = new AbortController();
+    this.lifecycleController = controller;
+    this.lifecycleSignal = controller.signal;
+    const callerSignal = this.options.signal;
+    if (callerSignal === undefined) return;
+    const forwardAbort = (): void => {
+      this.detachCallerAbort?.();
+      this.detachCallerAbort = null;
+      controller.abort(callerSignal.reason);
+    };
+    if (callerSignal.aborted) {
+      forwardAbort();
+    } else {
+      // Supported mobile WebViews can lack AbortSignal.any.
+      callerSignal.addEventListener("abort", forwardAbort, { once: true });
+      this.detachCallerAbort = () => callerSignal.removeEventListener("abort", forwardAbort);
+    }
   }
 
   public stop(): void {
     if (!this.active) return;
     this.active = false;
     this.lifecycleEpoch += 1;
+    this.detachCallerAbort?.();
+    this.detachCallerAbort = null;
     this.lifecycleController?.abort(new Error("Incremental indexing stopped."));
     this.queuedEvents = [];
     this.failedBatch = null;

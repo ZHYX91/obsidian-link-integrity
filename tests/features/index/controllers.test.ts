@@ -1,3 +1,5 @@
+import { getEventListeners } from "node:events";
+
 import { describe, expect, it } from "vitest";
 
 import { LinkIndex } from "../../../src/core/link-index";
@@ -114,6 +116,58 @@ describe("full rebuild", () => {
 });
 
 describe("incremental indexing", () => {
+  it.each(["before-start", "during-read", "stop", "complete"] as const)(
+    "releases caller abort listeners after %s without publishing cancelled work", async (ending) => {
+      const vault = new VirtualVault({ "A.md": [], "Target.md": [] });
+      const store = new AtomicLinkIndexStore(await buildOracle(vault));
+      const before = store.current.toCanonicalState();
+      const caller = new AbortController();
+      const entered = deferred<void>();
+      const release = deferred<void>();
+      const baseBuild = vault.buildSourceSnapshot;
+      vault.buildSourceSnapshot = async (path) => {
+        entered.resolve();
+        if (ending === "during-read" || ending === "stop") await release.promise;
+        return baseBuild(path);
+      };
+      const controller = new IncrementalIndexController(vault, store, { signal: caller.signal });
+      try {
+        if (ending === "before-start") caller.abort(new Error("already cancelled"));
+        controller.start();
+        controller.start();
+        expect(getEventListeners(caller.signal, "abort")).toHaveLength(ending === "before-start" ? 0 : 1);
+        vault.setLinks("A.md", ["Target"]);
+        controller.enqueue({ type: "modify", path: "A.md" });
+        if (ending === "during-read" || ending === "stop") {
+          await entered.promise;
+          if (ending === "during-read") caller.abort(new Error("caller cancelled"));
+          else controller.stop();
+        }
+        const idle = controller.whenIdle();
+        expect(await Promise.race([
+          idle.then(() => "idle"),
+          new Promise<string>((resolve) => setTimeout(() => resolve("still waiting"), 0)),
+        ])).toBe("idle");
+        if (ending === "complete") {
+          expect(store.current.toCanonicalState()).toEqual((await buildOracle(vault)).toCanonicalState());
+        } else {
+          expect(store.current.toCanonicalState()).toEqual(before);
+        }
+        controller.stop();
+        expect(getEventListeners(caller.signal, "abort")).toHaveLength(0);
+        if (ending === "stop") {
+          controller.start();
+          expect(getEventListeners(caller.signal, "abort")).toHaveLength(1);
+          controller.stop();
+          expect(getEventListeners(caller.signal, "abort")).toHaveLength(0);
+        }
+      } finally {
+        release.resolve();
+        controller.stop();
+      }
+    },
+  );
+
   it("coalesces repeated events for one source", async () => {
     const vault = new VirtualVault({ "A.md": [] });
     const store = new AtomicLinkIndexStore(await buildOracle(vault));
@@ -832,34 +886,41 @@ describe("index coordinator", () => {
     expect(coordinator.index.toCanonicalState()).toEqual((await buildOracle(vault)).toCanonicalState());
   });
 
-  it("replays events buffered during rebuild and makes concurrent rebuild calls single-flight", async () => {
-    const vault = new VirtualVault({ "A.md": ["Old"], "Old.md": [] });
-    const gate = deferred<void>();
-    const started = deferred<void>();
-    const baseBuild = vault.buildSourceSnapshot;
-    let held = false;
-    vault.buildSourceSnapshot = async (path) => {
-      if (!held) {
-        held = true;
-        started.resolve();
-        await gate.promise;
-      }
-      return baseBuild(path);
-    };
-    const coordinator = new LinkIndexCoordinator(vault);
-    coordinator.start();
-    const first = coordinator.rebuild();
-    const second = coordinator.rebuild();
-    await started.promise;
-    vault.create("New.md", []);
-    vault.setLinks("A.md", ["New"]);
-    coordinator.enqueue({ type: "create", path: "New.md" });
-    coordinator.enqueue({ type: "modify", path: "A.md" });
-    gate.resolve();
-    const [firstResult, secondResult] = await Promise.all([first, second]);
+  it.each([true, false])("replays buffered events with single-flight rebuilds (AbortSignal.any available: %s)", async (hasAny) => {
+    const anyDescriptor = Object.getOwnPropertyDescriptor(AbortSignal, "any")!;
+    if (!hasAny) Object.defineProperty(AbortSignal, "any", { ...anyDescriptor, value: undefined });
+    try {
+      const vault = new VirtualVault({ "A.md": ["Old"], "Old.md": [] });
+      const gate = deferred<void>();
+      const started = deferred<void>();
+      const baseBuild = vault.buildSourceSnapshot;
+      let held = false;
+      vault.buildSourceSnapshot = async (path) => {
+        if (!held) {
+          held = true;
+          started.resolve();
+          await gate.promise;
+        }
+        return baseBuild(path);
+      };
+      const coordinator = new LinkIndexCoordinator(vault);
+      coordinator.start();
+      const first = coordinator.rebuild();
+      const second = coordinator.rebuild();
+      await started.promise;
+      vault.create("New.md", []);
+      vault.setLinks("A.md", ["New"]);
+      coordinator.enqueue({ type: "create", path: "New.md" });
+      coordinator.enqueue({ type: "modify", path: "A.md" });
+      gate.resolve();
+      const [firstResult, secondResult] = await Promise.all([first, second]);
 
-    expect(firstResult.generation).toBe(secondResult.generation);
-    expect(coordinator.index.toCanonicalState()).toEqual((await buildOracle(vault)).toCanonicalState());
+      expect(firstResult.generation).toBe(secondResult.generation);
+      expect(coordinator.index.toCanonicalState()).toEqual((await buildOracle(vault)).toCanonicalState());
+      coordinator.stop();
+    } finally {
+      Object.defineProperty(AbortSignal, "any", anyDescriptor);
+    }
   });
 
   it("retains last-known-good after rebuild failure and drains buffered events into it", async () => {
