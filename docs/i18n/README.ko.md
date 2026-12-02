@@ -87,7 +87,9 @@ Bases의 동적 쿼리 결과는 자동으로 링크로 취급하지 않습니�
 
 ## 개발
 
-[개발 문서](../README.md) · [기여 안내](../../CONTRIBUTING.md)
+[개발 문서](../README.md) · [기여 안내](../../CONTRIBUTING.md) · [변경 기록](../../CHANGELOG.md) · [보안 정책](../../SECURITY.md)
+
+개발에는 Node.js `24.19.0` 및 npm `11.17.0`을 사용하고 `npm ci`로 잠긴 종속성을 설치하세요.
 
 ## 지원
 

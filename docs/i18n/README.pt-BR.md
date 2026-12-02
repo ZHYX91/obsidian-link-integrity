@@ -87,7 +87,9 @@ A indexação é local. Link Integrity não envia o Vault, não exige conta nem 
 
 ## Desenvolvimento
 
-[Documentação para desenvolvimento](../README.md) · [Como contribuir](../../CONTRIBUTING.md)
+[Documentação para desenvolvimento](../README.md) · [Como contribuir](../../CONTRIBUTING.md) · [Histórico de alterações](../../CHANGELOG.md) · [Política de segurança](../../SECURITY.md)
+
+Para desenvolver, use Node.js `24.19.0` e npm `11.17.0`. Instale as dependências fixadas com `npm ci`.
 
 ## Suporte
 

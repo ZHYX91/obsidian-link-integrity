@@ -87,7 +87,9 @@ Lập chỉ mục chạy cục bộ. Plugin không tải Vault lên, không yêu
 
 ## Phát triển
 
-[Tài liệu phát triển](../README.md) · [Hướng dẫn đóng góp](../../CONTRIBUTING.md)
+[Tài liệu phát triển](../README.md) · [Hướng dẫn đóng góp](../../CONTRIBUTING.md) · [Nhật ký thay đổi](../../CHANGELOG.md) · [Chính sách bảo mật](../../SECURITY.md)
+
+Dùng Node.js `24.19.0` và npm `11.17.0` để phát triển. Cài các gói phụ thuộc đã khóa bằng `npm ci`.
 
 ## Hỗ trợ
 

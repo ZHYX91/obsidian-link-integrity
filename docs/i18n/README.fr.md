@@ -87,7 +87,9 @@ L’indexation est locale. Link Integrity ne téléverse pas le Vault, ne demand
 
 ## Développement
 
-[Documentation de développement](../README.md) · [Contribuer](../../CONTRIBUTING.md)
+[Documentation de développement](../README.md) · [Contribuer](../../CONTRIBUTING.md) · [Journal des modifications](../../CHANGELOG.md) · [Politique de sécurité](../../SECURITY.md)
+
+Pour le développement, utilisez Node.js `24.19.0` et npm `11.17.0`. Installez les dépendances verrouillées avec `npm ci`.
 
 ## Assistance
 
