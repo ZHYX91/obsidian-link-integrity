@@ -184,6 +184,7 @@ export class IncrementalIndexController {
 
   private async applyBatch(events: CoalescedEvents): Promise<number | null> {
     const epoch = this.lifecycleEpoch;
+    if (!this.isCurrentEpoch(epoch)) return null;
     const signal = this.lifecycleSignal;
     const index = this.store.current;
     const indexVersion = index.version;
@@ -255,6 +256,7 @@ export class IncrementalIndexController {
     }
 
     if (events.allMetadataResolved) {
+      if (!this.isCurrentEpoch(epoch)) return null;
       nextFiles ??= await raceWithAbort(this.port.listFiles(scheduler), signal);
       for (const file of nextFiles ?? index.files) affectedPaths.add(file.path);
     }

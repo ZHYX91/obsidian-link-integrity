@@ -11,6 +11,7 @@ import {
 } from "../../../src/core/model";
 import type { GraphContributionPolicy } from "../../../src/core/scopes";
 import { AtomicLinkIndexStore } from "../../../src/features/index/atomic-store";
+import { raceWithAbort } from "../../../src/features/index/cancellation";
 import { LinkIndexCoordinator } from "../../../src/features/index/coordinator";
 import { FullRebuildController } from "../../../src/features/index/full-rebuild";
 import { IncrementalIndexController } from "../../../src/features/index/incremental-controller";
@@ -116,6 +117,36 @@ describe("full rebuild", () => {
 });
 
 describe("incremental indexing", () => {
+  it.each([
+    { type: "modify", path: "A.md" },
+    { type: "metadata-resolved", path: null },
+  ] as const)("does not read the Vault after cancelling queued %j work", async (event) => {
+    const vault = new VirtualVault({ "A.md": [] });
+    const store = new AtomicLinkIndexStore(await buildOracle(vault));
+    vault.listFilesCallCount = 0;
+    vault.getFileRecordCallCount = 0;
+    const caller = new AbortController();
+    const controller = new IncrementalIndexController(vault, store, { signal: caller.signal });
+    controller.start();
+    try {
+      controller.enqueue(event);
+      caller.abort(new Error("queued batch cancelled"));
+      await controller.whenIdle();
+      expect(vault.listFilesCallCount).toBe(0);
+      expect(vault.getFileRecordCallCount).toBe(0);
+    } finally {
+      controller.stop();
+    }
+  });
+
+  it("observes a rejected read even if cancellation wins before attachment", async () => {
+    const caller = new AbortController();
+    caller.abort(new Error("caller cancelled"));
+    const read = Promise.reject(new Error("obsolete lookup failed"));
+
+    await expect(raceWithAbort(read, caller.signal)).rejects.toThrow("caller cancelled");
+  });
+
   it.each(["before-start", "during-read", "stop", "complete"] as const)(
     "releases caller abort listeners after %s without publishing cancelled work", async (ending) => {
       const vault = new VirtualVault({ "A.md": [], "Target.md": [] });
