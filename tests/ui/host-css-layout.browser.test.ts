@@ -289,7 +289,7 @@ async function renderLayoutMeasurements(): Promise<LayoutMeasurements> {
   const tempDirectory = await mkdtemp(path.join(os.tmpdir(), "link-integrity-layout-"));
   const htmlPath = path.join(tempDirectory, "layout.html");
   const profilePath = path.join(tempDirectory, "profile");
-  let measurementError: unknown;
+  let outcome: { measurements: LayoutMeasurements } | { error: unknown };
   try {
     await writeFile(htmlPath, createLayoutDocument(pluginCss, sidebarFocusProbe), "utf8");
     const { stdout, stderr } = await execFileAsync(chromePath, [
@@ -309,24 +309,24 @@ async function renderLayoutMeasurements(): Promise<LayoutMeasurements> {
     if (match?.[1] === undefined) {
       throw new Error(`Chromium did not emit layout measurements:\n${stdout.slice(0, 1_000)}\n${stderr.slice(-2_000)}`);
     }
-    return JSON.parse(match[1]) as LayoutMeasurements;
+    outcome = { measurements: JSON.parse(match[1]) as LayoutMeasurements };
   } catch (error) {
-    measurementError = error;
-    throw error;
-  } finally {
-    try {
-      // Chromium subprocesses can still be finishing writes to the profile.
-      await rm(tempDirectory, { force: true, recursive: true, maxRetries: 5, retryDelay: 100 });
-    } catch (cleanupError) {
-      if (measurementError !== undefined) {
-        throw new AggregateError(
-          [measurementError, cleanupError],
-          "Chromium layout measurement and temporary profile cleanup failed",
-        );
-      }
-      throw cleanupError;
-    }
+    outcome = { error };
   }
+  try {
+    // Chromium subprocesses can still be finishing writes to the profile.
+    await rm(tempDirectory, { force: true, recursive: true, maxRetries: 5, retryDelay: 100 });
+  } catch (cleanupError) {
+    if ("error" in outcome) {
+      throw new AggregateError(
+        [outcome.error, cleanupError],
+        "Chromium layout measurement and temporary profile cleanup failed",
+      );
+    }
+    throw cleanupError;
+  }
+  if ("error" in outcome) throw outcome.error;
+  return outcome.measurements;
 }
 
 async function findChromeExecutable(): Promise<string | null> {
