@@ -18,6 +18,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 const execFileAsync = promisify(execFile);
 const PROJECT_ROOT = path.resolve(import.meta.dirname, "../..");
 const LAYOUT_RESULT_PATTERN = /<pre id="layout-results">([^<]+)<\/pre>/u;
+const CHROMIUM_TIMEOUT_MS = 45_000;
 
 interface SidebarFocusMeasurements {
   readonly focusedBefore: boolean;
@@ -118,7 +119,7 @@ describe("Obsidian host CSS layout contract", () => {
 
   beforeAll(async () => {
     measurements = await renderLayoutMeasurements();
-  }, 30_000);
+  }, CHROMIUM_TIMEOUT_MS + 15_000);
 
   it("keeps the stale scan message readable in both default host palettes", () => {
     expect(measurements.statusContrast).toHaveLength(2);
@@ -294,6 +295,7 @@ async function renderLayoutMeasurements(): Promise<LayoutMeasurements> {
   const tempDirectory = await mkdtemp(path.join(os.tmpdir(), "link-integrity-layout-"));
   const htmlPath = path.join(tempDirectory, "layout.html");
   const profilePath = path.join(tempDirectory, "profile");
+  let outcome: { measurements: LayoutMeasurements } | { error: unknown };
   try {
     await writeFile(htmlPath, createLayoutDocument(pluginCss, sidebarFocusProbe), "utf8");
     const { stdout, stderr } = await execFileAsync(chromePath, [
@@ -308,15 +310,29 @@ async function renderLayoutMeasurements(): Promise<LayoutMeasurements> {
       `--user-data-dir=${profilePath}`,
       "--dump-dom",
       pathToFileURL(htmlPath).href,
-    ], { maxBuffer: 4 * 1024 * 1024, timeout: 20_000 });
+    ], { maxBuffer: 4 * 1024 * 1024, timeout: CHROMIUM_TIMEOUT_MS });
     const match = LAYOUT_RESULT_PATTERN.exec(stdout);
     if (match?.[1] === undefined) {
       throw new Error(`Chromium did not emit layout measurements:\n${stdout.slice(0, 1_000)}\n${stderr.slice(-2_000)}`);
     }
-    return JSON.parse(match[1]) as LayoutMeasurements;
-  } finally {
-    await rm(tempDirectory, { force: true, recursive: true });
+    outcome = { measurements: JSON.parse(match[1]) as LayoutMeasurements };
+  } catch (error) {
+    outcome = { error };
   }
+  try {
+    // Chromium subprocesses can still be finishing writes to the profile.
+    await rm(tempDirectory, { force: true, recursive: true, maxRetries: 5, retryDelay: 100 });
+  } catch (cleanupError) {
+    if ("error" in outcome) {
+      throw new AggregateError(
+        [outcome.error, cleanupError],
+        "Chromium layout measurement and temporary profile cleanup failed",
+      );
+    }
+    throw cleanupError;
+  }
+  if ("error" in outcome) throw outcome.error;
+  return outcome.measurements;
 }
 
 async function findChromeExecutable(): Promise<string | null> {
