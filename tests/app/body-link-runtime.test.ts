@@ -6,6 +6,33 @@ import { BodyLinkRuntime } from "../../src/app/body-link-runtime";
 import { bodySetup } from "../helpers/body-links";
 
 describe("body runtime composition", () => {
+  it.each(["preview", "source"] as const)("opens only one %s diagnostic for repeated commands during the initial scan", async (mode) => {
+    const test = bodySetup();
+    let release!: () => void;
+    const scanning = new Promise<void>((resolve) => { release = resolve; });
+    const report = vi.fn();
+    const runtime = new BodyLinkRuntime(test.app, () => test.index, () => scanning, () => test.settings, () => true, report);
+    const requests = vi.spyOn(runtime, mode === "preview" ? "preview" : "current");
+    const view = new MarkdownView(null as never);
+    Object.assign(view, { file: test.files.get(test.path), getMode: () => mode, getViewData: () => test.text,
+      leaf: { view }, editor: { getValue: () => test.text }, containerEl: document.createElement("div") });
+    Object.assign(test.app, { workspace: { getActiveViewOfType: () => view } });
+    let command!: { checkCallback: (checking: boolean) => boolean };
+    runtime.register({ addCommand: (value: typeof command) => { command = value; }, registerEditorExtension: vi.fn(),
+      registerMarkdownPostProcessor: vi.fn() } as unknown as Plugin);
+    try {
+      expect(command.checkCallback(false)).toBe(true);
+      expect(command.checkCallback(false)).toBe(true);
+      expect(document.querySelector("dialog")).toBeNull();
+      release();
+      await Promise.all(requests.mock.results.map(({ value }) => value));
+      expect(document.querySelectorAll("dialog")).toHaveLength(1);
+      expect(document.querySelectorAll(".link-integrity-body-diagnostic")).toHaveLength(1);
+      document.querySelector("dialog")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      expect(document.querySelector("dialog")).toBeNull();
+      expect(report).not.toHaveBeenCalled();
+    } finally { runtime.close(); }
+  });
   it.each(["preview", "source"] as const)("does not show a delayed %s diagnostic after another leaf becomes active", async (mode) => {
     const test = bodySetup();
     let ready!: () => void;
