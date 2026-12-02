@@ -1,7 +1,7 @@
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { editorInfoField, type MarkdownFileInfo, type TFile } from "obsidian";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createBodyLinkEditorExtension,
   type BodyEditorOptions,
@@ -17,6 +17,7 @@ const markSelector = ".link-integrity-broken-body-hint";
 
 afterEach(() => {
   for (const view of views.splice(0)) view.destroy();
+  vi.useRealTimers();
   vi.restoreAllMocks();
   document.body.replaceChildren();
 });
@@ -43,10 +44,6 @@ function openEditor(
   });
   views.push(view);
   return view;
-}
-
-async function settleRefresh(): Promise<void> {
-  await new Promise<void>((resolve) => window.setTimeout(resolve, 120));
 }
 
 describe("body hints around math and leading horizontal rules", () => {
@@ -147,6 +144,8 @@ describe("literal percent body destinations", () => {
 });
 
 describe("editor source identity with unchanged text", () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+
   it("clears marks and reproves a new file in the same mutable host info", async () => {
     const test = bodySetup();
     const original = await test.service.source(test.path, test.text);
@@ -154,18 +153,21 @@ describe("editor source identity with unchanged text", () => {
     const source = vi.fn(async (path: string) => path === test.path
       ? original : { ...original, sourcePath: path, hints: [] });
     const view = openEditor(info, test.text, source);
-    await vi.waitFor(() => expect(view.dom.querySelector(markSelector)).not.toBeNull());
+    await vi.runOnlyPendingTimersAsync();
+    expect(view.dom.querySelector(markSelector)).not.toBeNull();
 
     info.file = test.files.get("Target.md")!;
     view.dispatch({});
     expect(view.dom.querySelector(markSelector)).toBeNull();
-    await vi.waitFor(() => expect(source.mock.calls.some(([path]) => path === "Target.md")).toBe(true));
+    await vi.runOnlyPendingTimersAsync();
+    expect(source.mock.calls.at(-1)?.[0]).toBe("Target.md");
     expect(view.dom.querySelector(markSelector)).toBeNull();
     expect(view.state.doc.toString()).toBe(test.text);
 
     info.file = test.files.get(test.path)!;
     view.dispatch({});
-    await vi.waitFor(() => expect(view.dom.querySelector(markSelector)).not.toBeNull());
+    await vi.runOnlyPendingTimersAsync();
+    expect(view.dom.querySelector(markSelector)).not.toBeNull();
   });
 
   it("detects a path changed in place on the same file object", async () => {
@@ -175,12 +177,14 @@ describe("editor source identity with unchanged text", () => {
     const source = vi.fn(async (path: string) => path === test.path
       ? original : { ...original, sourcePath: path, hints: [] });
     const view = openEditor({ file }, test.text, source);
-    await vi.waitFor(() => expect(view.dom.querySelector(markSelector)).not.toBeNull());
+    await vi.runOnlyPendingTimersAsync();
+    expect(view.dom.querySelector(markSelector)).not.toBeNull();
 
     Reflect.set(file, "path", "Renamed.md");
     view.dispatch({});
     expect(view.dom.querySelector(markSelector)).toBeNull();
-    await vi.waitFor(() => expect(source.mock.calls.some(([path]) => path === "Renamed.md")).toBe(true));
+    await vi.runOnlyPendingTimersAsync();
+    expect(source.mock.calls.at(-1)?.[0]).toBe("Renamed.md");
     expect(view.state.doc.toString()).toBe(test.text);
   });
 
@@ -190,13 +194,14 @@ describe("editor source identity with unchanged text", () => {
     const info = { file: test.files.get(test.path)! as TFile | null };
     const source = vi.fn(async () => original);
     const view = openEditor(info, test.text, source);
-    await vi.waitFor(() => expect(view.dom.querySelector(markSelector)).not.toBeNull());
+    await vi.runOnlyPendingTimersAsync();
+    expect(view.dom.querySelector(markSelector)).not.toBeNull();
     const calls = source.mock.calls.length;
 
     info.file = null;
     view.dispatch({});
     expect(view.dom.querySelector(markSelector)).toBeNull();
-    await settleRefresh();
+    await vi.runOnlyPendingTimersAsync();
     expect(source).toHaveBeenCalledTimes(calls);
   });
 
@@ -205,27 +210,26 @@ describe("editor source identity with unchanged text", () => {
     const original = await test.service.source(test.path, test.text);
     const info = { file: test.files.get(test.path)! as TFile | null };
     let release!: (value: BodyLinkSource) => void;
-    let pendingSignal!: AbortSignal;
-    let first = true;
-    const source = vi.fn(async (path: string, _text: string, signal: AbortSignal): Promise<BodyLinkSource> => {
-      if (first) {
-        first = false;
-        pendingSignal = signal;
-        return new Promise<BodyLinkSource>((resolve) => { release = resolve; });
-      }
-      return { ...original, sourcePath: path, hints: [] };
-    });
+    const older = new Promise<BodyLinkSource>((resolve) => { release = resolve; });
+    const source = vi.fn<BodyEditorOptions["source"]>(async (path) => ({ ...original, sourcePath: path, hints: [] }))
+      .mockReturnValueOnce(older);
     const view = openEditor(info, test.text, source);
-    await vi.waitFor(() => expect(release).toBeDefined());
+    await vi.runOnlyPendingTimersAsync();
+    expect(source.mock.calls.map(([path]) => path)).toEqual([test.path]);
+    const pendingSignal = source.mock.calls[0]![2];
 
     info.file = test.files.get("Target.md")!;
     view.dispatch({});
     expect(pendingSignal.aborted).toBe(true);
     info.file = test.files.get(test.path)!;
     view.dispatch({});
+    await vi.runOnlyPendingTimersAsync();
+    expect(source.mock.calls.map(([path]) => path)).toEqual([test.path, test.path]);
+    expect(view.dom.querySelector(markSelector)).toBeNull();
+
+    // The first proof arrives after the second proof for the same path has settled.
     release(original);
-    await settleRefresh();
-    expect(source.mock.calls.length).toBeGreaterThanOrEqual(2);
+    await older;
     expect(view.dom.querySelector(markSelector)).toBeNull();
   });
 
@@ -234,11 +238,12 @@ describe("editor source identity with unchanged text", () => {
     const original = await test.service.source(test.path, test.text);
     const source = vi.fn(async () => original);
     const view = openEditor({ file: test.files.get(test.path)! }, test.text, source);
-    await vi.waitFor(() => expect(view.dom.querySelector(markSelector)).not.toBeNull());
-    await settleRefresh();
+    await vi.runOnlyPendingTimersAsync();
+    expect(view.dom.querySelector(markSelector)).not.toBeNull();
     const calls = source.mock.calls.length;
     view.dispatch({ selection: { anchor: 1 } });
-    await settleRefresh();
+    expect(view.state.selection.main.anchor).toBe(1);
+    await vi.runOnlyPendingTimersAsync();
     expect(source).toHaveBeenCalledTimes(calls);
     expect(view.dom.querySelector(markSelector)).not.toBeNull();
   });
