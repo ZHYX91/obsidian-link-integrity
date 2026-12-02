@@ -47,6 +47,9 @@ export interface IncrementalBatchDiagnostics {
 export class IncrementalIndexController {
   private active = false;
   private lifecycleEpoch = 0;
+  private lifecycleController: AbortController | null = null;
+  private lifecycleSignal: AbortSignal | undefined;
+  private detachCallerAbort: (() => void) | null = null;
   private queuedEvents: SourceEvent[] = [];
   private failedBatch: { readonly events: readonly SourceEvent[]; readonly error: unknown } | null = null;
   private drainPromise: Promise<void> | null = null;
@@ -77,12 +80,32 @@ export class IncrementalIndexController {
     if (this.active) return;
     this.active = true;
     this.lifecycleEpoch += 1;
+    const controller = new AbortController();
+    this.lifecycleController = controller;
+    this.lifecycleSignal = controller.signal;
+    const callerSignal = this.options.signal;
+    if (callerSignal === undefined) return;
+    const forwardAbort = (): void => {
+      this.detachCallerAbort?.();
+      this.detachCallerAbort = null;
+      controller.abort(callerSignal.reason);
+    };
+    if (callerSignal.aborted) {
+      forwardAbort();
+    } else {
+      // Supported mobile WebViews can lack AbortSignal.any.
+      callerSignal.addEventListener("abort", forwardAbort, { once: true });
+      this.detachCallerAbort = () => callerSignal.removeEventListener("abort", forwardAbort);
+    }
   }
 
   public stop(): void {
     if (!this.active) return;
     this.active = false;
     this.lifecycleEpoch += 1;
+    this.detachCallerAbort?.();
+    this.detachCallerAbort = null;
+    this.lifecycleController?.abort(new Error("Incremental indexing stopped."));
     this.queuedEvents = [];
     this.failedBatch = null;
     this.activeEventCount = 0;
@@ -161,6 +184,8 @@ export class IncrementalIndexController {
 
   private async applyBatch(events: CoalescedEvents): Promise<number | null> {
     const epoch = this.lifecycleEpoch;
+    if (!this.isCurrentEpoch(epoch)) return null;
+    const signal = this.lifecycleSignal;
     const index = this.store.current;
     const indexVersion = index.version;
     const scheduler = new WorkScheduler(this.options);
@@ -171,7 +196,7 @@ export class IncrementalIndexController {
 
     if (events.namespaceChanged) {
       const previousFiles = index.files;
-      nextFiles = await raceWithAbort(this.port.listFiles(scheduler), this.options.signal);
+      nextFiles = await raceWithAbort(this.port.listFiles(scheduler), signal);
       if (!this.isCurrentEpoch(epoch)) return null;
       const changedLookupKeys = await getChangedLookupKeys(previousFiles, nextFiles, scheduler);
       const changedKeys = new Set(changedLookupKeys);
@@ -193,7 +218,7 @@ export class IncrementalIndexController {
     } else if (events.directPaths.size > 0 && !events.allMetadataResolved) {
       const updates: FileRecordUpdate[] = [];
       for (const path of events.directPaths) {
-        updates.push({ path, file: await raceWithAbort(this.port.getFileRecord(path), this.options.signal) });
+        updates.push({ path, file: await raceWithAbort(this.port.getFileRecord(path), signal) });
         const pause = scheduler.checkpoint();
         if (pause !== null) await pause;
         if (!this.isCurrentEpoch(epoch)) return null;
@@ -231,7 +256,8 @@ export class IncrementalIndexController {
     }
 
     if (events.allMetadataResolved) {
-      nextFiles ??= await raceWithAbort(this.port.listFiles(scheduler), this.options.signal);
+      if (!this.isCurrentEpoch(epoch)) return null;
+      nextFiles ??= await raceWithAbort(this.port.listFiles(scheduler), signal);
       for (const file of nextFiles ?? index.files) affectedPaths.add(file.path);
     }
 
@@ -254,6 +280,7 @@ export class IncrementalIndexController {
       availableSourcePaths,
       epoch,
       scheduler,
+      signal,
     );
     if (!this.isCurrentEpoch(epoch)) return null;
     const dependencyPaths = new Set(affectedPaths);
@@ -319,6 +346,7 @@ export class IncrementalIndexController {
     availableSourcePaths: { readonly has: (path: string) => boolean },
     epoch: number,
     scheduler: WorkScheduler,
+    signal: AbortSignal | undefined,
   ): Promise<readonly SnapshotBuild[]> {
     const builds: SnapshotBuild[] = [];
     let nextIndex = 0;
@@ -331,7 +359,7 @@ export class IncrementalIndexController {
         const built = availableSourcePaths.has(sourcePath)
           ? await raceWithAbort(
             this.port.buildSourceSnapshot(sourcePath, scheduler),
-            this.options.signal,
+            signal,
           )
           : null;
         if (!this.isCurrentEpoch(epoch)) return;
@@ -349,7 +377,7 @@ export class IncrementalIndexController {
 
   private isCurrentEpoch(epoch: number): boolean {
     return this.active && this.lifecycleEpoch === epoch &&
-      this.options.signal?.aborted !== true;
+      this.lifecycleSignal?.aborted !== true;
   }
 }
 

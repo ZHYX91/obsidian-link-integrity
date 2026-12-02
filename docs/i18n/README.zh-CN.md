@@ -90,7 +90,9 @@ Bases 动态查询得到的文件不会自动算作链接。已有文件中缺�
 
 ## 开发
 
-[开发文档目录](../README.md) · [贡献指南](../../CONTRIBUTING.md)
+[开发文档目录](../README.md) · [贡献指南](../../CONTRIBUTING.md) · [更新日志](../../CHANGELOG.md) · [安全政策](../../SECURITY.md)
+
+开发时使用 Node.js `24.19.0` 和 npm `11.17.0`，并用 `npm ci` 安装锁定的依赖。
 
 ## 支持
 

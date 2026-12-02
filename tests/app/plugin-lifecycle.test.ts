@@ -549,6 +549,63 @@ describe("plugin index lifecycle", () => {
     expect(runtime.initialMetadataState).toBe("dormant");
   });
 
+  it("settles the registered rebuild command when unloading during an incremental Canvas read", async () => {
+    vi.useFakeTimers();
+    const canvas = createMockFile("Map.canvas", 1);
+    const vaultEvents = new TestEvents();
+    const metadataEvents = new TestEvents();
+    let holdNextRead = false;
+    let readStarted!: () => void;
+    const entered = new Promise<void>((resolve) => { readStarted = resolve; });
+    let releaseRead!: () => void;
+    const held = new Promise<void>((resolve) => { releaseRead = resolve; });
+    const app = {
+      vault: { on: vaultEvents.on, getFiles: () => [canvas],
+        getFileByPath: (path: string) => path === canvas.path ? canvas : null,
+        cachedRead: async () => {
+          if (holdNextRead) { holdNextRead = false; readStarted(); await held; }
+          return '{"nodes":[]}';
+        } },
+      metadataCache: { on: metadataEvents.on, offref: metadataEvents.offref,
+        getFileCache: () => null, getFirstLinkpathDest: () => null },
+      workspace: { onLayoutReady: () => undefined, getLeavesOfType: () => [] },
+    };
+    const plugin = new LinkIntegrityPlugin(app as never, {} as never);
+    Object.assign(plugin, { app });
+    vi.spyOn(plugin, "loadData").mockResolvedValue(createDefaultSettings());
+    const commands = new Map<string, Command>();
+    vi.spyOn(plugin, "addCommand").mockImplementation((command) => {
+      commands.set(command.id, command); return command;
+    });
+    await plugin.onload();
+    try {
+      const initial = plugin.ensureIndex();
+      metadataEvents.emit("resolved");
+      await initial;
+      const runtime = plugin as unknown as PluginRuntimeInspection;
+      const generation = runtime.coordinator.store.generation;
+      holdNextRead = true;
+      canvas.stat.mtime += 1;
+      vaultEvents.emit("modify", canvas);
+      await vi.advanceTimersByTimeAsync(100);
+      await entered;
+      const rebuild = vi.spyOn(plugin, "rebuild");
+      commands.get("rebuild-link-index")!.callback!();
+      expect(rebuild).toHaveBeenCalledOnce();
+      const requested = rebuild.mock.results[0]!.value as Promise<void>;
+      await vi.advanceTimersByTimeAsync(0);
+      plugin.onunload();
+      let settled = false;
+      void requested.then(() => { settled = true; });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(settled).toBe(true);
+      expect(runtime.coordinator.store.generation).toBe(generation);
+    } finally {
+      releaseRead();
+      plugin.onunload();
+    }
+  });
+
   it("reconciles descendants when only their parent folder event is delivered", async () => {
     vi.useFakeTimers();
     const vaultEvents = new TestEvents();

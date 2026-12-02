@@ -13,6 +13,7 @@ import {
   type IncrementalIndexOptions,
 } from "./incremental-controller";
 import { consumeSteps } from "./consume-steps";
+import { raceWithAbort } from "./cancellation";
 import type { LinkIndexPort, SourceEvent } from "./ports";
 
 export type LinkIndexCoordinatorState = "idle" | "ready" | "rebuilding" | "stale" | "failed";
@@ -187,7 +188,7 @@ export class LinkIndexCoordinator {
     try {
       // A full read can recover from parked incremental work. Keep the old
       // controller until publication so a failed rebuild preserves that work.
-      await this.incremental.whenIdle().catch(() => undefined);
+      await raceWithAbort(this.incremental.whenIdle().catch(() => undefined), signal);
       // Once rebuilding is true, any in-flight policy staging is unable to
       // publish. The full rebuild starts from the latest desired policy and
       // synchronizes it again immediately before publication, so waiting for

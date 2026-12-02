@@ -12,7 +12,7 @@ Link Integrity giúp tìm các liên kết không còn hoạt động và nhữn
 
 ## Cài đặt
 
-Mở **Cài đặt → Plugin cộng đồng → Duyệt**, tìm **Link Integrity** và cài đặt. Nếu plugin chưa xuất hiện trong danh mục, hãy tải `link-integrity-<version>.zip` từ [bản phát hành GitHub mới nhất](https://github.com/ZHYX91/obsidian-link-integrity/releases/latest).
+Mở **Cài đặt → Phần mở rộng của bên thứ ba → Duyệt**, tìm **Link Integrity** và cài đặt. Nếu plugin chưa xuất hiện trong danh mục, hãy tải `link-integrity-<version>.zip` từ [bản phát hành GitHub mới nhất](https://github.com/ZHYX91/obsidian-link-integrity/releases/latest).
 
 Cài thủ công bằng cách đặt `main.js`, `manifest.json` và `styles.css` vào `Vault/.obsidian/plugins/link-integrity/`. Sau đó tải lại Obsidian và bật Link Integrity. Khi nâng cấp, chỉ thay ba tệp này và giữ `data.json`, trừ khi bạn muốn đặt lại cài đặt.
 
@@ -87,7 +87,9 @@ Lập chỉ mục chạy cục bộ. Plugin không tải Vault lên, không yêu
 
 ## Phát triển
 
-[Tài liệu phát triển](../README.md) · [Hướng dẫn đóng góp](../../CONTRIBUTING.md)
+[Tài liệu phát triển](../README.md) · [Hướng dẫn đóng góp](../../CONTRIBUTING.md) · [Nhật ký thay đổi](../../CHANGELOG.md) · [Chính sách bảo mật](../../SECURITY.md)
+
+Dùng Node.js `24.19.0` và npm `11.17.0` để phát triển. Cài các gói phụ thuộc đã khóa bằng `npm ci`.
 
 ## Hỗ trợ
 

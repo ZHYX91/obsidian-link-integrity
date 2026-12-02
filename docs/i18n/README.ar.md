@@ -14,7 +14,7 @@
 
 ## التثبيت
 
-افتح **إعدادات Obsidian ← الإضافات المجتمعية ← استعراض** وابحث عن Link Integrity. إذا لم تجده، فحمّل `link-integrity-<version>.zip` من [أحدث إصدار على GitHub](https://github.com/ZHYX91/obsidian-link-integrity/releases/latest).
+افتح **إعدادات Obsidian ← إضافات تابعة لجهات خارجية ← تصفّح** وابحث عن Link Integrity. إذا لم تجده، فحمّل `link-integrity-<version>.zip` من [أحدث إصدار على GitHub](https://github.com/ZHYX91/obsidian-link-integrity/releases/latest).
 
 للتثبيت اليدوي، ضع الملفات `main.js` و`manifest.json` و`styles.css` داخل `Vault/.obsidian/plugins/link-integrity/`، ثم أعد تحميل Obsidian وفعّل الإضافة. عند التحديث استبدل الملفات الثلاثة فقط. احتفظ بملف `data.json` لأنه يحتوي على إعداداتك وقواعدك.
 
@@ -92,7 +92,9 @@
 
 ## التطوير
 
-[وثائق التطوير](../README.md) · [دليل المساهمة](../../CONTRIBUTING.md)
+[وثائق التطوير](../README.md) · [دليل المساهمة](../../CONTRIBUTING.md) · [سجل التغييرات](../../CHANGELOG.md) · [سياسة الأمان](../../SECURITY.md)
+
+للتطوير، استخدم Node.js `24.19.0` وnpm `11.17.0`، ثم ثبّت الاعتماديات المقفلة باستخدام `npm ci`.
 
 ## الدعم
 

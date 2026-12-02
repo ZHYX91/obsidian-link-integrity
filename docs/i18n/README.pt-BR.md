@@ -12,7 +12,7 @@ O Link Integrity ajuda a encontrar links que não funcionam mais e arquivos sem 
 
 ## Instalação
 
-Abra **Configurações → Plugins da comunidade → Explorar**, procure **Link Integrity** e instale. Se ainda não aparecer no catálogo, baixe `link-integrity-<version>.zip` da [versão mais recente no GitHub](https://github.com/ZHYX91/obsidian-link-integrity/releases/latest).
+Abra **Configurações → Plugins não oficiais → Procurar**, procure **Link Integrity** e instale. Se ainda não aparecer no catálogo, baixe `link-integrity-<version>.zip` da [versão mais recente no GitHub](https://github.com/ZHYX91/obsidian-link-integrity/releases/latest).
 
 Na instalação manual, coloque `main.js`, `manifest.json` e `styles.css` em `Vault/.obsidian/plugins/link-integrity/`. Depois, recarregue o Obsidian e ative o Link Integrity. Nas atualizações, substitua apenas esses três arquivos e preserve `data.json`, a menos que queira redefinir as configurações.
 
@@ -87,7 +87,9 @@ A indexação é local. Link Integrity não envia o Vault, não exige conta nem 
 
 ## Desenvolvimento
 
-[Documentação para desenvolvimento](../README.md) · [Como contribuir](../../CONTRIBUTING.md)
+[Documentação para desenvolvimento](../README.md) · [Como contribuir](../../CONTRIBUTING.md) · [Histórico de alterações](../../CHANGELOG.md) · [Política de segurança](../../SECURITY.md)
+
+Para desenvolver, use Node.js `24.19.0` e npm `11.17.0`. Instale as dependências fixadas com `npm ci`.
 
 ## Suporte
 
