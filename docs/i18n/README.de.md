@@ -87,7 +87,9 @@ Die Indexierung erfolgt lokal. Link Integrity lädt keine Vault-Inhalte hoch, be
 
 ## Entwicklung
 
-[Entwicklerdokumentation](../README.md) · [Mitwirken](../../CONTRIBUTING.md)
+[Entwicklerdokumentation](../README.md) · [Mitwirken](../../CONTRIBUTING.md) · [Änderungsprotokoll](../../CHANGELOG.md) · [Sicherheitsrichtlinie](../../SECURITY.md)
+
+Verwende für die Entwicklung Node.js `24.19.0` und npm `11.17.0`. Installiere die festgeschriebenen Abhängigkeiten mit `npm ci`.
 
 ## Support
 

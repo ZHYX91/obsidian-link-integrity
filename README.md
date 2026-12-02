@@ -90,7 +90,9 @@ All indexing runs locally. Link Integrity does not upload Vault content, require
 
 ## Development
 
-[Developer documentation](https://github.com/ZHYX91/obsidian-link-integrity/blob/main/docs/README.md) · [Contributing](https://github.com/ZHYX91/obsidian-link-integrity/blob/main/CONTRIBUTING.md)
+[Developer documentation](https://github.com/ZHYX91/obsidian-link-integrity/blob/main/docs/README.md) · [Contributing](https://github.com/ZHYX91/obsidian-link-integrity/blob/main/CONTRIBUTING.md) · [Changelog](https://github.com/ZHYX91/obsidian-link-integrity/blob/main/CHANGELOG.md) · [Security policy](https://github.com/ZHYX91/obsidian-link-integrity/blob/main/SECURITY.md)
+
+Develop with Node.js `24.19.0` and npm `11.17.0`. Install the locked dependencies with `npm ci`.
 
 ## Support
 

@@ -87,7 +87,9 @@ Bases 動態查詢得到的檔案不會自動算成連結。如果目標檔案�
 
 ## 開發
 
-[開發文件目錄](../README.md) · [貢獻指南](../../CONTRIBUTING.md)
+[開發文件目錄](../README.md) · [貢獻指南](../../CONTRIBUTING.md) · [更新日誌](../../CHANGELOG.md) · [安全政策](../../SECURITY.md)
+
+開發時請使用 Node.js `24.19.0` 與 npm `11.17.0`，並以 `npm ci` 安裝已鎖定的相依套件。
 
 ## 支援
 
