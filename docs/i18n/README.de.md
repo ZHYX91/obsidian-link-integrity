@@ -12,13 +12,13 @@ Link Integrity zeigt defekte Links und Dateien ohne gültige Verbindungen zu and
 
 ## Installation
 
-Öffnen Sie **Einstellungen → Community-Erweiterungen → Durchsuchen**, suchen Sie nach **Link Integrity** und installieren Sie es. Falls es im Katalog nicht angezeigt wird, laden Sie `link-integrity-<version>.zip` aus dem [neuesten GitHub-Release](https://github.com/ZHYX91/obsidian-link-integrity/releases/latest) herunter.
+Öffnen Sie **Einstellungen → Externe Erweiterungen → Durchsuchen**, suchen Sie nach **Link Integrity** und installieren Sie es. Falls es im Katalog nicht angezeigt wird, laden Sie `link-integrity-<version>.zip` aus dem [neuesten GitHub-Release](https://github.com/ZHYX91/obsidian-link-integrity/releases/latest) herunter.
 
 Bei manueller Installation kommen `main.js`, `manifest.json` und `styles.css` nach `Vault/.obsidian/plugins/link-integrity/`. Laden Sie Obsidian anschließend neu und aktivieren Sie Link Integrity. Beim Aktualisieren werden nur diese drei Dateien ersetzt; `data.json` bleibt erhalten, sofern die Einstellungen nicht ausdrücklich zurückgesetzt werden sollen.
 
 ## Verwendung
 
-1. Link Integrity unter **Einstellungen → Community-Erweiterungen** aktivieren.
+1. Link Integrity unter **Einstellungen → Externe Erweiterungen** aktivieren.
 2. Führen Sie in der Befehlspalette **Link Integrity öffnen** aus oder öffnen Sie die Seitenleiste über das Menüband.
 3. Wählen Sie **Defekte Links** für fehlende Ziele oder **Isolierte Dateien** für Dateien ohne Verbindung. Einen Eintrag auswählen, um seine Quelle zu öffnen. Filter für isolierte Dateien ändern nur die aktuelle Ansicht und nicht die gespeicherten Standardwerte.
 

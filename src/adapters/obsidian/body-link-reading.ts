@@ -1,7 +1,7 @@
 import { sourceLineStarts } from "./explicit-link-parser";
 import { MarkdownRenderChild, type MarkdownPostProcessorContext } from "obsidian";
 import type { BodyLinkHint, BodyLinkSource } from "../../features/body-links/body-link-service";
-import { bodySourceRange, canonicalBodyDestination } from "./body-link-port";
+import { bodySourceRange, canonicalBodyDestination, indexedBodyDestination } from "./body-link-port";
 import type { BodyEditorOptions } from "./body-link-editor";
 
 export interface BodyReadingOptions extends BodyEditorOptions { readonly onDispose?: (dispose: () => void) => void; }
@@ -17,6 +17,13 @@ function sectionRanges<T extends { readonly from: number; readonly to: number }>
   return result;
 }
 
+function readingDestinations(value: string, sourceCounts: ReadonlyMap<string, number>): string[] {
+  const literal = canonicalBodyDestination(value);
+  const decoded = value.includes("%") ? canonicalBodyDestination(value, true) : literal;
+  const destinations = literal === decoded ? [literal] : [literal, decoded];
+  return destinations.filter((destination): destination is string => destination !== null && sourceCounts.has(destination));
+}
+
 /** No text-order pairing: every destination must have one source occurrence and one rendered anchor. */
 export function mapBodyReadingHints(element: HTMLElement, source: BodyLinkSource, lineStart: number, lineEnd: number): ReadonlyMap<HTMLElement, BodyLinkHint> {
   const result = new Map<HTMLElement, BodyLinkHint>();
@@ -27,8 +34,9 @@ export function mapBodyReadingHints(element: HTMLElement, source: BodyLinkSource
     const occurrences: IndexedRange[] = [];
     for (const occurrence of source.snapshot.occurrences) {
       const range = bodySourceRange(source.text, starts, occurrence.position);
-      const destination = canonicalBodyDestination(occurrence.linkpath + (occurrence.subpath ?? ""));
-      if (range !== null && occurrence.destinationKind === "internal" && (occurrence.kind === "markdown-link" || occurrence.kind === "markdown-embed") && destination !== null) occurrences.push({ ...range, destination });
+      if (range !== null && occurrence.destinationKind === "internal" && (occurrence.kind === "markdown-link" || occurrence.kind === "markdown-embed")) {
+        occurrences.push({ ...range, destination: indexedBodyDestination(occurrence) });
+      }
     }
     prepared = { starts, occurrences: occurrences.sort((left, right) => left.from - right.from), hints: [...source.hints].sort((left, right) => left.from - right.from) };
     readingRanges.set(source, prepared);
@@ -40,11 +48,18 @@ export function mapBodyReadingHints(element: HTMLElement, source: BodyLinkSource
   const sourceCounts = new Map<string, number>();
   for (const occurrence of occurrences) sourceCounts.set(occurrence.destination, (sourceCounts.get(occurrence.destination) ?? 0) + 1);
   const anchors = [...element.querySelectorAll<HTMLElement>("a.internal-link")];
-  const byDestination = new Map<string, HTMLElement[]>();
+  const byDestination = new Map<string, { anchor: HTMLElement; unique: boolean }[]>();
   for (const anchor of anchors) {
-    const destination = canonicalBodyDestination(anchor.getAttribute("data-href") ?? anchor.getAttribute("href") ?? "");
-    if (destination === null) continue;
-    const group = byDestination.get(destination) ?? []; group.push(anchor); byDestination.set(destination, group);
+    const href = anchor.getAttribute("href");
+    const primary = anchor.getAttribute("data-href") ?? href ?? "";
+    const candidates = readingDestinations(primary, sourceCounts);
+    const hrefDestinations = href === null || href === primary ? candidates : readingDestinations(href, sourceCounts);
+    const matching = candidates.filter((destination) => hrefDestinations.includes(destination));
+    // An ambiguous or conflicting anchor can prevent ownership but cannot receive a hint.
+    for (const destination of matching.length === 0 ? candidates : matching) {
+      const group = byDestination.get(destination) ?? [];
+      group.push({ anchor, unique: matching.length === 1 }); byDestination.set(destination, group);
+    }
   }
   const chunks: string[] = []; let position = from;
   for (const range of occurrences) {
@@ -56,13 +71,11 @@ export function mapBodyReadingHints(element: HTMLElement, source: BodyLinkSource
   for (const hint of sectionRanges(prepared.hints, from, to)) {
     if (result.size >= 1_000) break;
     if (hint.embedded || hint.label === null || hint.label.length === 0 || hint.from < from || hint.to > to) continue;
-    const destination = canonicalBodyDestination(hint.linktext);
-    if (destination === null || sourceCounts.get(destination) !== 1) continue;
-    const matches = byDestination.get(destination) ?? [];
-    if (matches.length !== 1) continue;
-    const anchor = matches[0]!;
-    const nativeHref = anchor.getAttribute("href");
-    if (nativeHref !== null && canonicalBodyDestination(nativeHref) !== destination) continue;
+    const destination = indexedBodyDestination(hint.occurrence);
+    if (sourceCounts.get(destination) !== 1) continue;
+    const matches = byDestination.get(destination);
+    if (matches?.length !== 1 || !matches[0]!.unique) continue;
+    const { anchor } = matches[0]!;
     if (anchor.textContent !== hint.label || anchor.closest("button,[contenteditable],.virtual-link-a,.virtual-link-span") !== null) continue;
     // Additional plain text that could have been replaced by a third party makes ownership unprovable.
     if (!outsideLabels.has(hint.label)) outsideLabels.set(hint.label, outside.includes(hint.label));

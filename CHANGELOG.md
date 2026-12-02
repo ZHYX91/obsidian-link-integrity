@@ -5,6 +5,13 @@ the repository manifest, annotated Git tags, and commit history. A tag identifie
 revision; it does not by itself prove that a GitHub Release was published, that the plugin was
 accepted into the Obsidian community directory, or that any Vault was updated.
 
+## Unreleased
+
+- Cancel pending incremental reads and a rebuild waiting for them when the plugin unloads. Restarted indexing no longer waits for an obsolete read to finish.
+- Keep links to filenames containing literal percent escapes distinct from links to decoded filenames.
+- Keep only one current-note diagnostic dialog when the command is invoked repeatedly while indexing.
+- Improve the contrast of stale or failed scan warnings, confidence labels, and rule validation messages.
+
 ## [0.5.10] - 2026-11-30
 
 - Keep missing-heading and missing-block results current when file registration sees new target metadata before the target's own change event.
