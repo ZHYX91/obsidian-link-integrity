@@ -10,8 +10,8 @@ describe("current explicit body proof", () => {
       const text = `😀${newline}[label](Missing "${literal}") [[Other]]`;
       const test = bodySetup(text);
       const source = await test.service.source(test.path, text);
-      expect(source.links.map(({ linktext }) => linktext)).toEqual(["Missing", "Other"]);
-      expect(source.hints.map(({ linktext }) => linktext)).toEqual(["Missing", "Other"]);
+      expect(source.links.map(({ occurrence }) => occurrence.linkpath)).toEqual(["Missing", "Other"]);
+      expect(source.hints.map(({ occurrence }) => occurrence.linkpath)).toEqual(["Missing", "Other"]);
     }
   });
   it.each(["<!--", "`title", "%%", "$title"])("keeps definition metadata %s from swallowing later hints", async (literal) => {
@@ -133,6 +133,6 @@ describe("current explicit body proof", () => {
     expect(bodySourceRange("x", [0], { line: 0, column: -1, endLine: 0, endColumn: 1, property: null, canvasNodeId: null })).toBeNull();
     // A Vault filename is not necessarily URI-encoded: %GG can be literal text.
     expect(canonicalBodyDestination("%GG")).toBe('["%GG",""]');
-    expect(canonicalBodyDestination("Target%23Heading")).toBe('["Target","#Heading"]');
+    expect(canonicalBodyDestination("Target%23Heading", true)).toBe('["Target","#Heading"]');
   });
 });

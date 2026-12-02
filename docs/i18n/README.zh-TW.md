@@ -12,13 +12,13 @@ Link Integrity 能找出筆記中指向不存在檔案、標題或區塊的連�
 
 ## 安裝
 
-開啟 **設定 → 第三方外掛 → 瀏覽**，搜尋 **Link Integrity** 並安裝。若目前的外掛目錄中尚未顯示，可從[最新 GitHub 版本](https://github.com/ZHYX91/obsidian-link-integrity/releases/latest)下載 `link-integrity-<version>.zip`。
+開啟 **設定 → 第三方外掛程式 → 瀏覽**，搜尋 **Link Integrity** 並安裝。若目前的外掛目錄中尚未顯示，可從[最新 GitHub 版本](https://github.com/ZHYX91/obsidian-link-integrity/releases/latest)下載 `link-integrity-<version>.zip`。
 
 手動安裝時，將 `main.js`、`manifest.json` 與 `styles.css` 放入 `Vault/.obsidian/plugins/link-integrity/`，重新載入 Obsidian 並啟用外掛。升級時只替換這三個檔案；除非你明確要重設設定，否則保留 `data.json`。
 
 ## 使用
 
-1. 在 **設定 → 第三方外掛** 中啟用 Link Integrity。
+1. 在 **設定 → 第三方外掛程式** 中啟用 Link Integrity。
 2. 從命令面板執行**開啟 Link Integrity**，也可以點選側邊工具列的外掛圖示。
 3. 要找指向不存在位置的連結，選擇**無效連結**；要檢查未連到其他檔案的筆記或附件，選擇**孤立檔案**。選取結果即可開啟來源。孤立檔案篩選只影響目前畫面，不會修改已儲存的預設設定。
 

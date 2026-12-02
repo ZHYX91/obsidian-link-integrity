@@ -9,7 +9,6 @@ export async function raceWithAbort<T>(
   operation: Promise<T>,
   signal: AbortSignal | undefined,
 ): Promise<T> {
-  throwIfAborted(signal);
   if (signal === undefined) return operation;
   return new Promise<T>((resolve, reject) => {
     const abort = (): void => {
@@ -17,7 +16,9 @@ export async function raceWithAbort<T>(
         ? signal.reason
         : new Error("Index operation was cancelled."));
     };
-    signal.addEventListener("abort", abort, { once: true });
+    if (signal.aborted) abort();
+    else signal.addEventListener("abort", abort, { once: true });
+    // Callers may already have started the operation when cancellation wins.
     void operation.then(
       (value) => {
         signal.removeEventListener("abort", abort);

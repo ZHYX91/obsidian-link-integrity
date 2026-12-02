@@ -7,7 +7,6 @@ export interface ProvenBodyLink {
   readonly from: number;
   readonly to: number;
   readonly occurrence: LinkOccurrence;
-  readonly linktext: string;
   readonly label: string | null;
   readonly embedded: boolean;
 }

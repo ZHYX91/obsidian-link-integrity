@@ -86,7 +86,7 @@
 
 .link-integrity-status-row.is-failed .link-integrity-status,
 .link-integrity-status-row.is-stale .link-integrity-status {
-  color: var(--text-warning);
+  color: color-mix(in srgb, var(--text-normal) 65%, var(--text-warning));
 }
 
 .link-integrity-tabs {
@@ -405,11 +405,11 @@
 }
 
 .link-integrity-confidence.is-low {
-  color: var(--color-orange);
+  color: color-mix(in srgb, var(--text-normal) 65%, var(--color-orange));
 }
 
 .link-integrity-confidence.is-expected {
-  color: var(--color-cyan);
+  color: color-mix(in srgb, var(--text-normal) 65%, var(--color-cyan));
 }
 
 .link-integrity-more-button {
@@ -873,7 +873,7 @@
 }
 
 .link-integrity-rule-validation {
-  color: var(--text-error);
+  color: color-mix(in srgb, var(--text-normal) 65%, var(--text-error));
   overflow-wrap: anywhere;
 }
 

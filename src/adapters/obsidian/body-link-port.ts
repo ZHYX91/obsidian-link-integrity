@@ -1,6 +1,6 @@
 import { isMarkdownExtension } from "../../core/file-types";
 import { parseLinktext, resolveSubpath, type App } from "obsidian";
-import type { SourcePosition, SourceSnapshot } from "../../core/model";
+import type { LinkOccurrence, SourcePosition, SourceSnapshot } from "../../core/model";
 import type { BodyLinkPort, ProvenBodyLink } from "../../features/body-links/body-link-service";
 import { WorkScheduler, yieldBrowserTask } from "../../scheduling/work-scheduler";
 import { parseMarkdownSourceAsync, sourceLineStarts } from "./explicit-link-parser";
@@ -19,16 +19,20 @@ export function bodySourceRange(text: string, starts: readonly number[], positio
     to <= (starts[position.endLine + 1] ?? text.length) ? { from, to } : null;
 }
 
-export function canonicalBodyDestination(value: string): string | null {
+export function canonicalBodyDestination(value: string, uriEncoded = false): string | null {
   let destination = value;
-  try { destination = decodeURIComponent(value); } catch {
-    // Wiki targets and decoded cache values may contain a literal percent sign.
-    // A URI decoding failure does not make that Vault destination invalid.
+  if (uriEncoded && value.includes("%")) {
+    try { destination = decodeURIComponent(value); } catch { /* The Vault destination can contain a literal percent sign. */ }
   }
   try {
     const parsed = parseLinktext(destination);
     return JSON.stringify([parsed.path.trim(), parsed.subpath]);
   } catch { return null; }
+}
+
+/** The indexed path and subpath are the host resolver inputs. Preserve both verbatim. */
+export function indexedBodyDestination(occurrence: LinkOccurrence): string {
+  return JSON.stringify([occurrence.linkpath, occurrence.subpath ?? ""]);
 }
 
 /** Public resolution-map keys omit fragments and a Markdown extension on the basename. */
@@ -91,12 +95,15 @@ export class ObsidianBodyLinkPort implements BodyLinkPort {
       const range = bodySourceRange(text, starts, occurrence.position);
       if (range === null || protectedAt(range.from, range.to)) continue;
       const reference = byRange.get(`${range.from}:${range.to}`);
-      const destination = reference === undefined ? null : canonicalBodyDestination(reference.linktext);
       if (reference === undefined || reference.raw !== text.slice(range.from, range.to) ||
         (reference.raw !== occurrence.raw && normalizedBodyText(reference.raw) !== normalizedBodyText(occurrence.raw)) ||
-        reference.embedded !== (occurrence.kind === "markdown-embed") ||
-        destination === null || destination !== canonicalBodyDestination(occurrence.linkpath + (occurrence.subpath ?? ""))) continue;
-      links.push({ ...range, occurrence, linktext: reference.linktext, label: referenceLabel(reference.raw, reference.embedded), embedded: reference.embedded });
+        reference.embedded !== (occurrence.kind === "markdown-embed")) continue;
+      const destination = indexedBodyDestination(occurrence);
+      const wiki = reference.raw.startsWith("[[", reference.embedded ? 1 : 0);
+      // Source fallback retains the literal token. Native Markdown cache entries may decode it once.
+      if (canonicalBodyDestination(reference.linktext) !== destination &&
+        (wiki || canonicalBodyDestination(reference.linktext, true) !== destination)) continue;
+      links.push({ ...range, occurrence, label: referenceLabel(reference.raw, reference.embedded), embedded: reference.embedded });
     }
     return signal.aborted || this.app.vault.getFileByPath(path) !== file || this.app.metadataCache.getFileCache(file) !== cache ? null : links;
   }
