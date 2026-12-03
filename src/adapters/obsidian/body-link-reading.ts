@@ -1,10 +1,13 @@
 import { sourceLineStarts } from "./explicit-link-parser";
-import { MarkdownRenderChild, type MarkdownPostProcessorContext } from "obsidian";
+import { MarkdownRenderChild, type MarkdownPostProcessorContext, type TFile } from "obsidian";
 import type { BodyLinkHint, BodyLinkSource } from "../../features/body-links/body-link-service";
 import { bodySourceRange, canonicalBodyDestination, indexedBodyDestination } from "./body-link-port";
 import type { BodyEditorOptions } from "./body-link-editor";
 
-export interface BodyReadingOptions extends BodyEditorOptions { readonly onDispose?: (dispose: () => void) => void; }
+export interface BodyReadingOptions extends BodyEditorOptions {
+  readonly fileAt: (path: string) => TFile | null;
+  readonly onDispose?: (dispose: () => void) => void;
+}
 interface IndexedRange { readonly from: number; readonly to: number; readonly destination: string; }
 interface Annotation { readonly title: string | null; readonly description: string | null; readonly reason: string; }
 const annotationOwners = new WeakMap<HTMLElement, Annotation>();
@@ -88,6 +91,18 @@ export function mapBodyReadingHints(element: HTMLElement, source: BodyLinkSource
 /** Adds attributes only. Native href, child nodes, clicks, context menus and third-party widgets are untouched. */
 export function decorateBodyLinkReading(element: HTMLElement, context: MarkdownPostProcessorContext, options: BodyReadingOptions): (() => void) | null {
   if (context.getSectionInfo(element) === null) return null;
+  let renderPath = context.sourcePath;
+  const file = options.fileAt(renderPath);
+  if (file === null) return null;
+  // Obsidian can retain the original render context after renaming the same file.
+  const sourcePath = (): string | null => {
+    const path = file.path;
+    const currentRenderPath = context.sourcePath;
+    if (options.fileAt(path) !== file ||
+      (currentRenderPath !== renderPath && currentRenderPath !== path)) return null;
+    renderPath = currentRenderPath;
+    return path;
+  };
   const child = new class extends MarkdownRenderChild {
     private alive = false;
     private disposed = false;
@@ -195,14 +210,14 @@ export function decorateBodyLinkReading(element: HTMLElement, context: MarkdownP
       if (this.alive && options.enabled()) this.timer = this.window.setTimeout(() => { this.timer = null; void this.refresh(); }, 80);
     }
     private async refresh(): Promise<void> {
-      const path = context.sourcePath;
+      const path = sourcePath();
       const section = context.getSectionInfo(element);
-      if (!this.alive || !options.enabled() || section === null) return;
+      if (!this.alive || !options.enabled() || path === null || section === null) return;
       const abort = new AbortController(); this.abort = abort;
       try {
         const source = await options.source(path, section.text, abort.signal);
         const current = context.getSectionInfo(element);
-        if (!this.alive || abort.signal.aborted || !options.enabled() || context.sourcePath !== path ||
+        if (!this.alive || abort.signal.aborted || !options.enabled() || sourcePath() !== path ||
           source.sourcePath !== path || current?.text !== section.text ||
           current.lineStart !== section.lineStart || current.lineEnd !== section.lineEnd) return;
         for (const [anchor, hint] of mapBodyReadingHints(element, source, section.lineStart, section.lineEnd)) {

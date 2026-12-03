@@ -42,7 +42,11 @@ export class BodyLinkRuntime {
     plugin.registerEditorExtension(createBodyLinkEditorExtension(options));
     plugin.registerMarkdownPostProcessor((element, context) => {
       if (this.closed) return;
-      const dispose = decorateBodyLinkReading(element, context, { ...options, onDispose: (disposer) => { this.reading.delete(disposer); } });
+      const dispose = decorateBodyLinkReading(element, context, {
+        ...options,
+        fileAt: (path) => this.app.vault.getFileByPath(path),
+        onDispose: (disposer) => { this.reading.delete(disposer); },
+      });
       if (dispose !== null) this.reading.add(dispose);
     });
     this.diagnosticCommand = plugin.addCommand({ id: "broken-links-current-note", name: this.translator().t("body.command"),
