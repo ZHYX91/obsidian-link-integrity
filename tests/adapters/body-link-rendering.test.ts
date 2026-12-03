@@ -54,12 +54,12 @@ describe("native body annotation ownership", () => {
     const test = bodySetup("![[Missing|Label]]"); const element = document.createElement("p"); element.append(anchor());
     expect(mapBodyReadingHints(element, await test.service.source(test.path, test.text), 0, 0).size).toBe(0);
     expect(decorateBodyLinkReading(element, { getSectionInfo: () => null } as unknown as MarkdownPostProcessorContext,
-      { enabled: () => true, source: () => test.service.source(test.path, test.text), subscribe: () => () => {}, reason: () => "missing" })).toBeNull();
+      { fileAt: test.app.vault.getFileByPath, enabled: () => true, source: () => test.service.source(test.path, test.text), subscribe: () => () => {}, reason: () => "missing" })).toBeNull();
   });
   it("refreshes after extra third-party anchors and restores owned attributes, tooltip and listeners on dispose", async () => {
     const test = bodySetup(); const element = document.createElement("p"); const link = anchor(); link.title = "Native title"; element.append(link);
     const { context, children } = section(test.text, element); const listeners = new Set<() => void>();
-    const dispose = decorateBodyLinkReading(element, context, { enabled: () => true, source: () => test.service.source(test.path, test.text),
+    const dispose = decorateBodyLinkReading(element, context, { fileAt: test.app.vault.getFileByPath, enabled: () => true, source: () => test.service.source(test.path, test.text),
       subscribe: (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; }, reason: () => "Missing file" })!;
     await vi.waitFor(() => expect(link.classList.contains("link-integrity-broken-body-hint")).toBe(true));
     let prevented = false; link.addEventListener("click", (event) => { prevented = event.defaultPrevented; }); link.click(); expect(prevented).toBe(false);
@@ -81,7 +81,7 @@ describe("native body annotation ownership", () => {
     const read = vi.fn(() => Promise.resolve(proof)).mockReturnValueOnce(older);
     let refresh!: () => void;
     const dispose = decorateBodyLinkReading(element, context, {
-      enabled: () => true, source: read, reason: () => "Missing file",
+      fileAt: test.app.vault.getFileByPath, enabled: () => true, source: read, reason: () => "Missing file",
       subscribe: (callback) => { refresh = callback; return () => {}; },
     })!;
     try {
@@ -107,7 +107,7 @@ describe("native body annotation ownership", () => {
     let finish!: (result: typeof proof) => void;
     const read = vi.fn(() => new Promise<typeof proof>((resolve) => { finish = resolve; }));
     const dispose = decorateBodyLinkReading(element, context, {
-      enabled: () => true, source: read, reason: () => "Missing file", subscribe: () => () => {},
+      fileAt: test.app.vault.getFileByPath, enabled: () => true, source: read, reason: () => "Missing file", subscribe: () => () => {},
     })!;
     try {
       await vi.advanceTimersByTimeAsync(80);
@@ -122,10 +122,10 @@ describe("native body annotation ownership", () => {
     vi.useFakeTimers();
     const test = bodySetup(); const source = vi.fn(() => test.service.source(test.path, test.text)); const element = document.createElement("p"); element.append(anchor());
     const { context } = section(test.text, element); const dispose = decorateBodyLinkReading(element, context,
-      { enabled: () => false, source, subscribe: () => () => {}, reason: () => "Missing" })!;
+      { fileAt: test.app.vault.getFileByPath, enabled: () => false, source, subscribe: () => () => {}, reason: () => "Missing" })!;
     await vi.advanceTimersByTimeAsync(90); expect(source).not.toHaveBeenCalled(); dispose();
     let release!: (value: Awaited<ReturnType<typeof source>>) => void;
-    const delayed = decorateBodyLinkReading(element, context, { enabled: () => true, source: () => new Promise((resolve) => { release = resolve; }), subscribe: () => () => {}, reason: () => "Missing" })!;
+    const delayed = decorateBodyLinkReading(element, context, { fileAt: test.app.vault.getFileByPath, enabled: () => true, source: () => new Promise((resolve) => { release = resolve; }), subscribe: () => () => {}, reason: () => "Missing" })!;
     await vi.advanceTimersByTimeAsync(80); expect(release).toBeDefined(); delayed(); release(await test.service.source(test.path, test.text)); await Promise.resolve();
     expect(element.querySelector(".link-integrity-broken-body-hint")).toBeNull();
   });
@@ -135,7 +135,7 @@ describe("native body annotation ownership", () => {
     const { context } = section(test.text, element); let enabled = false; let notify!: () => void;
     const source = vi.fn(() => test.service.source(test.path, test.text)); const add = vi.spyOn(element, "addEventListener");
     const observe = vi.spyOn(window.MutationObserver.prototype, "observe"); const disconnect = vi.spyOn(window.MutationObserver.prototype, "disconnect");
-    const dispose = decorateBodyLinkReading(element, context, { enabled: () => enabled, source,
+    const dispose = decorateBodyLinkReading(element, context, { fileAt: test.app.vault.getFileByPath, enabled: () => enabled, source,
       subscribe: (listener) => { notify = listener; return () => {}; }, reason: () => "Missing" })!;
     expect(observe).not.toHaveBeenCalled(); expect(add).not.toHaveBeenCalled();
     enabled = true; notify(); await vi.advanceTimersByTimeAsync(80); expect(link.classList.contains("link-integrity-broken-body-hint")).toBe(true);
@@ -147,7 +147,7 @@ describe("native body annotation ownership", () => {
   it.each(["data-href", "href", "class"])("clears and reproves in-place %s changes without affecting native attributes", async (attribute) => {
     const test = bodySetup(); const element = document.createElement("p"); const link = anchor(); link.title = "Native"; element.append(link);
     const { context } = section(test.text, element); const source = vi.fn(() => test.service.source(test.path, test.text));
-    const dispose = decorateBodyLinkReading(element, context, { enabled: () => true, source, subscribe: () => () => {}, reason: () => "Missing" })!;
+    const dispose = decorateBodyLinkReading(element, context, { fileAt: test.app.vault.getFileByPath, enabled: () => true, source, subscribe: () => () => {}, reason: () => "Missing" })!;
     await vi.waitFor(() => expect(link.classList.contains("link-integrity-broken-body-hint")).toBe(true));
     link.setAttribute(attribute, attribute === "class" ? "internal-link virtual-link-a" : "Different");
     await vi.waitFor(() => expect(link.classList.contains("link-integrity-broken-body-hint")).toBe(false));
@@ -163,7 +163,7 @@ describe("native body annotation ownership", () => {
       return { left: tooltip ? 0 : 290, top: tooltip ? 0 : 200, bottom: tooltip ? 0 : 220,
         width: tooltip ? 180 : 30, height: tooltip ? oversized ? 224 : 60 : 20 } as DOMRect;
     });
-    const dispose = decorateBodyLinkReading(element, context, { enabled: () => true, source: () => test.service.source(test.path, test.text), subscribe: () => () => {}, reason: () => "Long missing reason" })!;
+    const dispose = decorateBodyLinkReading(element, context, { fileAt: test.app.vault.getFileByPath, enabled: () => true, source: () => test.service.source(test.path, test.text), subscribe: () => () => {}, reason: () => "Long missing reason" })!;
     await vi.waitFor(() => expect(link.classList.contains("link-integrity-broken-body-hint")).toBe(true));
     link.dispatchEvent(new FocusEvent("focusin", { bubbles: true })); let tooltip = document.querySelector<HTMLElement>('[role="tooltip"]')!;
     expect(tooltip.style.left).toBe("132px"); expect(tooltip.style.top).toBe("136px"); expect(tooltip.style.maxHeight).toBe("224px"); expect(tooltip.tabIndex).toBe(0);

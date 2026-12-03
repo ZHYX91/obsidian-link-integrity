@@ -179,6 +179,114 @@ describe("body runtime composition", () => {
       runtime.close();
     }
   });
+  it.each(["retained", "updated"] as const)("reproves a renamed Reading source when Obsidian keeps a %s context path", async (contextPath) => {
+    vi.useFakeTimers();
+    const test = bodySetup("[Sibling](./Sibling.md)\n", "B/Source.md");
+    const renamed = bodySetup(test.text, "B/Source Renamed.md");
+    const file = test.files.get(test.path)!;
+    const cache = test.caches.get(test.path)!;
+    let index = test.index;
+    Object.assign(test.settings.brokenLinks, { bodyHints: true });
+    const report = vi.fn();
+    const runtime = new BodyLinkRuntime(test.app, () => index, async () => {}, () => test.settings, () => true, report);
+    let reading!: (element: HTMLElement, context: MarkdownPostProcessorContext) => void;
+    let command!: { checkCallback: (checking: boolean) => boolean };
+    runtime.register({ addCommand: (value: typeof command) => { command = value; }, registerEditorExtension: vi.fn(),
+      registerMarkdownPostProcessor: (value: typeof reading) => { reading = value; } } as unknown as Plugin);
+    const element = document.createElement("p");
+    const link = document.createElement("a");
+    link.className = "internal-link";
+    link.setAttribute("href", "./Sibling.md");
+    link.setAttribute("data-href", "./Sibling.md");
+    link.textContent = "Sibling";
+    element.append(link);
+    document.body.append(element);
+    const context = {
+      sourcePath: test.path,
+      getSectionInfo: () => ({ text: test.text, lineStart: 0, lineEnd: 0 }),
+      addChild: (child: MarkdownRenderChild) => child.onload(),
+    } as unknown as MarkdownPostProcessorContext;
+    const view = new MarkdownView(null as never);
+    Object.assign(view, { file, getMode: () => "preview", getViewData: () => test.text, leaf: { view }, containerEl: element });
+    const other = new MarkdownView(null as never);
+    let active = other;
+    Object.assign(test.app, { workspace: { getActiveViewOfType: () => active } });
+    const mark = "link-integrity-broken-body-hint";
+    try {
+      reading(element, context);
+      await vi.advanceTimersByTimeAsync(80);
+      expect(link.classList.contains(mark)).toBe(true);
+
+      Reflect.set(file, "path", renamed.path);
+      test.files.delete(test.path);
+      test.files.set(renamed.path, file);
+      test.bodies.set(renamed.path, test.text);
+      test.caches.set(renamed.path, cache);
+      delete test.app.metadataCache.unresolvedLinks[test.path];
+      test.app.metadataCache.unresolvedLinks[renamed.path] = renamed.app.metadataCache.unresolvedLinks[renamed.path]!;
+      index = renamed.index;
+      if (contextPath === "updated") context.sourcePath = renamed.path;
+      runtime.sourceChanged(test.path, false);
+      runtime.sourceChanged(renamed.path, false);
+      runtime.sourceChanged(renamed.path, true);
+      expect(link.classList.contains(mark)).toBe(false);
+      await vi.advanceTimersByTimeAsync(80);
+      const reannotated = link.classList.contains(mark);
+
+      active = view;
+      const opened = vi.spyOn(runtime, "preview");
+      expect(command.checkCallback(false)).toBe(true);
+      await opened.mock.results[0]!.value;
+      const diagnostics = document.querySelectorAll(".link-integrity-body-diagnostic");
+      expect(diagnostics).toHaveLength(1);
+      expect(diagnostics[0]!.textContent).toContain("Sibling");
+      expect(reannotated).toBe(true);
+      expect(link.getAttribute("href")).toBe("./Sibling.md");
+      expect(report).not.toHaveBeenCalled();
+    } finally {
+      runtime.close();
+      element.remove();
+      vi.useRealTimers();
+    }
+  });
+
+  it("discards a registered Reading proof if an equal-text replacement takes its path during confirmation", async () => {
+    vi.useFakeTimers();
+    const test = bodySetup();
+    const replacement = bodySetup().files.get(test.path)!;
+    Object.assign(test.settings.brokenLinks, { bodyHints: true });
+    const runtime = new BodyLinkRuntime(test.app, () => test.index, async () => {}, () => test.settings, () => true, vi.fn());
+    let reading!: (element: HTMLElement, context: MarkdownPostProcessorContext) => void;
+    runtime.register({ addCommand: vi.fn(), registerEditorExtension: vi.fn(),
+      registerMarkdownPostProcessor: (value: typeof reading) => { reading = value; } } as unknown as Plugin);
+    const element = document.createElement("p");
+    const link = document.createElement("a");
+    link.className = "internal-link";
+    link.setAttribute("href", "Missing");
+    link.textContent = "Label";
+    element.append(link);
+    document.body.append(element);
+    const old = test.app.metadataCache.getFirstLinkpathDest;
+    const confirm = vi.spyOn(test.app.metadataCache, "getFirstLinkpathDest").mockImplementationOnce((target, source) => {
+      test.files.set(test.path, replacement);
+      return old(target, source);
+    });
+    try {
+      reading(element, {
+        sourcePath: test.path,
+        getSectionInfo: () => ({ text: test.text, lineStart: 0, lineEnd: 0 }),
+        addChild: (child: MarkdownRenderChild) => child.onload(),
+      } as unknown as MarkdownPostProcessorContext);
+      await vi.advanceTimersByTimeAsync(80);
+      expect(confirm).toHaveBeenCalledOnce();
+      expect(link.classList.contains("link-integrity-broken-body-hint")).toBe(false);
+    } finally {
+      runtime.close();
+      element.remove();
+      vi.useRealTimers();
+    }
+  });
+
   it.each(["Source.md", "Source.MD", "Source.Md"])("lists proven diagnostics in %s while Off and navigates without changing source text", async (path) => {
     const test = bodySetup("[[Missing|Label]]", path); const runtime = new BodyLinkRuntime(test.app, () => test.index, async () => {}, () => test.settings, () => true, vi.fn());
     const selection = vi.fn(); const editor = { getValue: () => test.text, offsetToPos: (offset: number) => ({ line: 0, ch: offset }), setSelection: selection, scrollIntoView: vi.fn(), focus: vi.fn() } as unknown as Editor;
