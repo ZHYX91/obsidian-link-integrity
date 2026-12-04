@@ -1,14 +1,17 @@
 # Changelog
 
 This changelog records notable repository changes to Link Integrity. Version entries are based on
-the repository manifest, annotated Git tags, and commit history. A tag identifies a source
+the repository manifest, version tags, and commit history. A tag identifies a source
 revision; it does not by itself prove that a GitHub Release was published, that the plugin was
 accepted into the Obsidian community directory, or that any Vault was updated.
 
 ## Unreleased
 
-- Cancel pending incremental reads and a rebuild waiting for them when the plugin unloads. Restarted indexing no longer waits for an obsolete read to finish.
+## [0.5.11] - 2026-12-05
+
+- Stop waiting for pending incremental reads and cancel a rebuild waiting for them when the plugin unloads. Restarted indexing can proceed before an obsolete read finishes.
 - Keep links to filenames containing literal percent escapes distinct from links to decoded filenames.
+- Keep broken-link hints visible when renaming the note open in Reading View.
 - Keep only one current-note diagnostic dialog when the command is invoked repeatedly while indexing.
 - Improve the contrast of stale or failed scan warnings, confidence labels, and rule validation messages.
 
@@ -317,7 +320,8 @@ accepted into the Obsidian community directory, or that any Vault was updated.
   sidebar and settings UI, multilingual documentation, automated release checks, and scale
   benchmarks.
 
-[Unreleased]: https://github.com/ZHYX91/obsidian-link-integrity/compare/0.5.10...HEAD
+[Unreleased]: https://github.com/ZHYX91/obsidian-link-integrity/compare/0.5.11...HEAD
+[0.5.11]: https://github.com/ZHYX91/obsidian-link-integrity/compare/0.5.10...0.5.11
 [0.5.10]: https://github.com/ZHYX91/obsidian-link-integrity/compare/0.5.9...0.5.10
 [0.5.9]: https://github.com/ZHYX91/obsidian-link-integrity/compare/0.5.8...0.5.9
 [0.5.8]: https://github.com/ZHYX91/obsidian-link-integrity/compare/0.5.7...0.5.8
