@@ -186,7 +186,7 @@
       "expected": [
         "Escaped.md has exactly two broken diagnostics and no Protected code or Protected shorter code diagnostic",
         "Percent.md has four confirmed broken diagnostics; native link navigation and the existing percent target remain intact",
-        "Same-text file changes, rename and Off do not retain marks from a previous source; A remains resolved and B remains missing",
+        "A remains resolved and B remains missing. B's hint stays visible in the same Reading View after rename. Off clears the remaining owned marks",
         "The clean rebuild agrees with incremental results; preparation alone is not product evidence"
       ]
     },

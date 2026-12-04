@@ -9,7 +9,7 @@ accepted into the Obsidian community directory, or that any Vault was updated.
 
 ## [0.5.11] - 2026-12-05
 
-- Cancel pending incremental reads and a rebuild waiting for them when the plugin unloads. Restarted indexing no longer waits for an obsolete read to finish.
+- Stop waiting for pending incremental reads and cancel a rebuild waiting for them when the plugin unloads. Restarted indexing can proceed before an obsolete read finishes.
 - Keep links to filenames containing literal percent escapes distinct from links to decoded filenames.
 - Keep broken-link hints visible when renaming the note open in Reading View.
 - Keep only one current-note diagnostic dialog when the command is invoked repeatedly while indexing.
@@ -320,7 +320,7 @@ accepted into the Obsidian community directory, or that any Vault was updated.
   sidebar and settings UI, multilingual documentation, automated release checks, and scale
   benchmarks.
 
-[Unreleased]: https://github.com/ZHYX91/obsidian-link-integrity/compare/0.5.10...HEAD
+[Unreleased]: https://github.com/ZHYX91/obsidian-link-integrity/compare/0.5.11...HEAD
 [0.5.11]: https://github.com/ZHYX91/obsidian-link-integrity/compare/0.5.10...0.5.11
 [0.5.10]: https://github.com/ZHYX91/obsidian-link-integrity/compare/0.5.9...0.5.10
 [0.5.9]: https://github.com/ZHYX91/obsidian-link-integrity/compare/0.5.8...0.5.9
