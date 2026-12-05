@@ -161,7 +161,12 @@ describe("incremental indexing", () => {
         if (ending === "during-read" || ending === "stop") await release.promise;
         return baseBuild(path);
       };
-      const controller = new IncrementalIndexController(vault, store, { signal: caller.signal });
+      let yields = 0;
+      const controller = new IncrementalIndexController(vault, store, {
+        signal: caller.signal,
+        yieldEvery: 1,
+        yieldControl: async () => { yields += 1; },
+      });
       try {
         if (ending === "before-start") caller.abort(new Error("already cancelled"));
         controller.start();
@@ -174,12 +179,11 @@ describe("incremental indexing", () => {
           if (ending === "during-read") caller.abort(new Error("caller cancelled"));
           else controller.stop();
         }
-        const idle = controller.whenIdle();
-        expect(await Promise.race([
-          idle.then(() => "idle"),
-          new Promise<string>((resolve) => setTimeout(() => resolve("still waiting"), 0)),
-        ])).toBe("idle");
+        // A completed batch may legitimately yield to another task. Cancellation
+        // must still settle before the blocked read is released in finally.
+        await controller.whenIdle();
         if (ending === "complete") {
+          expect(yields).toBeGreaterThan(0);
           expect(store.current.toCanonicalState()).toEqual((await buildOracle(vault)).toCanonicalState());
         } else {
           expect(store.current.toCanonicalState()).toEqual(before);
